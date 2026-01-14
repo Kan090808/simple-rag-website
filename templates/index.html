@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bedrock Agent Core</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 800px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+        }
+        
+        .message.ai .message-content {
+            background: #f0f0f0;
+            color: #333;
+            border-radius: 18px 18px 18px 4px;
+        }
+        
+        .message-image {
+            max-width: 200px;
+            margin-top: 8px;
+            border-radius: 8px;
+        }
+        
+        .loading {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+        }
+        
+        .loading span {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: pulse 1.4s infinite;
+        }
+        
+        .loading span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .loading span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes pulse {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+        
+        .input-area {
+            border-top: 1px solid #eee;
+            padding: 20px;
+            background: #fafafa;
+            border-radius: 0 0 12px 12px;
+        }
+        
+        .input-form {
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+        }
+        
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        input[type="text"], input[type="file"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        input[type="file"] {
+            padding: 8px;
+            cursor: pointer;
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .image-preview {
+            max-width: 100px;
+            max-height: 100px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+        
+        .preview-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Bedrock Agent Core</h1>
+            <p>AWS Claude 3 Haiku - 支持文字和圖片</p>
+        </div>
+        
+        <div class="chat-area" id="chatArea"></div>
+        
+        <div class="input-area">
+            <form class="input-form" id="chatForm">
+                <div class="input-row">
+                    <input type="text" id="messageInput" placeholder="輸入您的訊息..." autocomplete="off" required>
+                    <button type="submit" id="sendBtn">發送</button>
+                    <button type="button" onclick="clearConversation()" title="清除對話">🗑️</button>
+                </div>
+                <div class="preview-container" id="previewContainer" style="display: none;">
+                    <span>已選擇圖片：</span>
+                    <img id="imagePreview" class="image-preview" alt="預覽">
+                    <button type="button" onclick="clearImage()">清除</button>
+                </div>
+                <input type="file" id="imageInput" accept="image/jpeg,image/png,image/gif,image/webp" title="選擇圖片（可選）">
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const chatArea = document.getElementById('chatArea');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const imageInput = document.getElementById('imageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        
+        // 生成或獲取 session ID
+        let sessionId = localStorage.getItem('bedrock_session_id');
+        if (!sessionId) {
+            sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('bedrock_session_id', sessionId);
+        }
+        console.log('Session ID:', sessionId);
+        
+        // 圖片預覽
+        imageInput.addEventListener('change', function(e) {
+            if (e.target.files && e.target.files[0]) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    imagePreview.src = event.target.result;
+                    previewContainer.style.display = 'flex';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        function clearImage() {
+            imageInput.value = '';
+            previewContainer.style.display = 'none';
+        }
+        
+        // 清除對話歷史
+        async function clearConversation() {
+            if (!confirm('確定要清除所有對話嗎？')) return;
+            
+            try {
+                const response = await fetch('/api/clear', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({session_id: sessionId})
+                });
+                
+                if (response.ok) {
+                    chatArea.innerHTML = '';
+                    console.log('對話已清除');
+                }
+            } catch (error) {
+                console.error('清除失敗:', error);
+            }
+        }
+        
+        // 添加訊息到聊天區域
+        function addMessage(content, role = 'ai', image = null) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = content;
+            
+            msgDiv.appendChild(contentDiv);
+            
+            if (image) {
+                const imgEl = document.createElement('img');
+                imgEl.src = image;
+                imgEl.className = 'message-image';
+                contentDiv.appendChild(imgEl);
+            }
+            
+            chatArea.appendChild(msgDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        
+        // 添加載入指示符
+        function addLoading() {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message ai loading';
+            msgDiv.innerHTML = '<span></span><span></span><span></span>';
+            msgDiv.id = 'loadingMessage';
+            chatArea.appendChild(msgDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        
+        // 移除載入指示符
+        function removeLoading() {
+            const loading = document.getElementById('loadingMessage');
+            if (loading) loading.remove();
+        }
+        
+        // 發送訊息
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const message = messageInput.value.trim();
+            if (!message) return;
+            
+            // 先保存圖片引用（在清空前）
+            const hasImage = imageInput.files && imageInput.files[0];
+            const imageFile = hasImage ? imageInput.files[0] : null;
+            
+            // 顯示用戶訊息
+            if (hasImage) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    addMessage(message, 'user', event.target.result);
+                };
+                reader.readAsDataURL(imageFile);
+            } else {
+                addMessage(message, 'user');
+            }
+            
+            // 清空輸入
+            messageInput.value = '';
+            clearImage();
+            sendBtn.disabled = true;
+            
+            // 顯示載入指示符
+            addLoading();
+            
+            try {
+                // 構建表單數據
+                const formData = new FormData();
+                formData.append('session_id', sessionId);
+                formData.append('message', message);
+                
+                // 添加圖片（使用保存的引用）
+                if (imageFile) {
+                    formData.append('image', imageFile);
+                    console.log('發送圖片:', imageFile.name);
+                }
+                
+                console.log('發送訊息:', message);
+                
+                // 發送請求
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || '發生錯誤');
+                }
+                
+                console.log('回應:', data);
+                removeLoading();
+                addMessage(data.response, 'ai');
+            } catch (error) {
+                removeLoading();
+                addMessage(`錯誤: ${error.message}`, 'ai');
+                console.error('錯誤:', error);
+            } finally {
+                sendBtn.disabled = false;
+                messageInput.focus();
+            }
+        });
+        
+        // 初始化
+        messageInput.focus();
+    </script>
+</body>
+</html>
