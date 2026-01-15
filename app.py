@@ -2,9 +2,11 @@ from flask import Flask, render_template, request, jsonify, session
 import boto3
 from pathlib import Path
 import os
+import ssl
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB 圖片上限
+app.config['PREFERRED_URL_SCHEME'] = 'http'  # 強制使用 HTTP
 app.secret_key = 'bedrock-agent-core-secret'  # 用於 session
 
 client = boto3.client('bedrock-runtime', region_name='ap-northeast-1')
@@ -411,4 +413,5 @@ def health():
     return jsonify({'status': 'healthy', 'service': 'Bedrock Agent Core'})
 
 if __name__ == '__main__':
+    # Run plain HTTP server
     app.run(debug=True, host='0.0.0.0', port=5001)
