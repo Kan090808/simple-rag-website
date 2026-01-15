@@ -531,5 +531,13 @@ def stream_chat():
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
-    # Run plain HTTP server
-    app.run(debug=True, host='0.0.0.0', port=5001)
+    # Run plain HTTP server - 允許外網訪問
+    # use_reloader=False 防止重啟, threaded=True 支持並發
+    app.run(
+        debug=True,
+        host='0.0.0.0',
+        port=5001,
+        use_reloader=False,
+        threaded=True,
+        ssl_context=None  # 使用 HTTP（不是 HTTPS）
+    )
