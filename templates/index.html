@@ -99,6 +99,32 @@
             background: #f0f0f0;
             color: #333;
             border-radius: 18px 18px 18px 4px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        
+        .message.ai .message-text {
+            flex: 1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .rag-info-icon {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        
+        .rag-info-icon:hover {
+            opacity: 1;
         }
         
         .message-image {
@@ -222,6 +248,107 @@
             border-radius: 8px;
             margin-bottom: 10px;
         }
+        
+        /* Modal 樣式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.2s ease;
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 70vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .modal-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .modal-source-item {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .modal-source-item .file-name {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 13px;
+        }
+        
+        .modal-source-item .bucket-name {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+            margin-bottom: 8px;
+        }
+        
+        .modal-source-item .file-content {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #333;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .modal-close {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.2s;
+        }
+        
+        .modal-close:hover {
+            color: #333;
+        }
     </style>
 </head>
 <body>
@@ -247,6 +374,15 @@
                 </div>
                 <input type="file" id="imageInput" accept="image/jpeg,image/png,image/gif,image/webp" title="選擇圖片（可選）">
             </form>
+        </div>
+    </div>
+    
+    <!-- RAG 信息 Modal -->
+    <div id="ragModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeRagModal()">&times;</span>
+            <div class="modal-header">📚 回答依據</div>
+            <div id="ragSourcesList"></div>
         </div>
     </div>
     
@@ -306,13 +442,33 @@
         }
         
         // 添加訊息到聊天區域
-        function addMessage(content, role = 'ai', image = null) {
+        function addMessage(content, role = 'ai', image = null, ragSources = null) {
             const msgDiv = document.createElement('div');
             msgDiv.className = `message ${role}`;
             
             const contentDiv = document.createElement('div');
             contentDiv.className = 'message-content';
-            contentDiv.textContent = content;
+            
+            if (role === 'ai') {
+                // AI 回答：包含文本和 info icon
+                const textSpan = document.createElement('div');
+                textSpan.className = 'message-text';
+                textSpan.textContent = content;
+                contentDiv.appendChild(textSpan);
+                
+                // 添加 info icon（只有有 RAG 來源時才顯示）
+                if (ragSources && ragSources.length > 0) {
+                    const infoIcon = document.createElement('div');
+                    infoIcon.className = 'rag-info-icon';
+                    infoIcon.textContent = 'ℹ️';
+                    infoIcon.title = '查看回答依據';
+                    infoIcon.onclick = () => openRagModal(ragSources);
+                    contentDiv.appendChild(infoIcon);
+                }
+            } else {
+                // 用戶訊息
+                contentDiv.textContent = content;
+            }
             
             msgDiv.appendChild(contentDiv);
             
@@ -325,6 +481,52 @@
             
             chatArea.appendChild(msgDiv);
             chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        
+        // 打開 RAG 信息 Modal
+        function openRagModal(ragSources) {
+            const modal = document.getElementById('ragModal');
+            const sourcesList = document.getElementById('ragSourcesList');
+            
+            sourcesList.innerHTML = '';
+            ragSources.forEach(source => {
+                const item = document.createElement('div');
+                item.className = 'modal-source-item';
+                
+                const fileName = document.createElement('div');
+                fileName.className = 'file-name';
+                fileName.textContent = `📄 ${source.file}`;
+                
+                const bucketName = document.createElement('div');
+                bucketName.className = 'bucket-name';
+                bucketName.textContent = `S3 Bucket: ${source.bucket}`;
+                
+                const content = document.createElement('div');
+                content.className = 'file-content';
+                // 顯示完整內容，不截斷
+                content.textContent = source.content;
+                
+                item.appendChild(fileName);
+                item.appendChild(bucketName);
+                item.appendChild(content);
+                sourcesList.appendChild(item);
+            });
+            
+            modal.classList.add('show');
+        }
+        
+        // 關閉 Modal
+        function closeRagModal() {
+            const modal = document.getElementById('ragModal');
+            modal.classList.remove('show');
+        }
+        
+        // 點擊 Modal 外部時關閉
+        window.onclick = function(event) {
+            const modal = document.getElementById('ragModal');
+            if (event.target === modal) {
+                modal.classList.remove('show');
+            }
         }
         
         // 添加載入指示符
@@ -401,7 +603,7 @@
                 
                 console.log('回應:', data);
                 removeLoading();
-                addMessage(data.response, 'ai');
+                addMessage(data.response, 'ai', null, data.rag_sources);
             } catch (error) {
                 removeLoading();
                 addMessage(`錯誤: ${error.message}`, 'ai');
