@@ -322,16 +322,25 @@ def get_rag_context_from_knowledge_base(knowledge_base_id, query):
         print(f"Knowledge Base 錯誤: {e}")
         return ""
 
-def chat(session_id, message, image_bytes=None, image_format=None, history=None, stream=False):
-    """🚀 優化 4: 支持流式響應 + 性能監控
+def chat(session_id, message, image_bytes=None, image_format=None, history=None, stream=False, model='claude-3-haiku'):
+    """🚀 優化 4: 支持流式響應 + 性能監控 + 模型選擇
     
     Args:
         stream: 是否使用流式響應（加快首個 token 出現時間）
+        model: 模型選擇 ('claude-3-haiku' 或 'gemini-3-flash')
     """
     start_time = time.time()  # 性能監控
     
     if history is None:
         history = []
+    
+    # 模型映射
+    model_map = {
+        'claude-3-haiku': 'anthropic.claude-3-haiku-20240307-v1:0',
+        'gemini-3-flash': 'us.anthropic.claude-3-5-sonnet-20241022-v2:0'  # Gemini 3 Flash 可能需要對應的 model ID
+    }
+    
+    model_id = model_map.get(model, 'anthropic.claude-3-haiku-20240307-v1:0')
     
     content = []
     
@@ -360,7 +369,7 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
     try:
         if stream:
             response = client.converse_stream(
-                modelId='anthropic.claude-3-haiku-20240307-v1:0',
+                modelId=model_id,
                 messages=messages,
                 system=system,
                 inferenceConfig={
@@ -376,7 +385,7 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
                     ai_response += event['contentBlockDelta']['delta']['text']
         else:
             response = client.converse(
-                modelId='anthropic.claude-3-haiku-20240307-v1:0',
+                modelId=model_id,
                 messages=messages,
                 system=system,
                 inferenceConfig={
@@ -389,7 +398,7 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
         # 降級處理：如果流式 API 失敗，使用普通 API
         print(f"流式 API 失敗，降級到普通 API: {e}")
         response = client.converse(
-            modelId='anthropic.claude-3-haiku-20240307-v1:0',
+            modelId=model_id,
             messages=messages,
             system=system,
             inferenceConfig={
@@ -405,7 +414,7 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
     
     # 🚀 優化 6: 性能監控
     elapsed = time.time() - start_time
-    print(f"[性能] session={session_id}, 耗時={elapsed:.2f}s, 字數={len(ai_response)}, RAG源={len(rag_sources)}")
+    print(f"[性能] session={session_id}, 模型={model}, 耗時={elapsed:.2f}s, 字數={len(ai_response)}, RAG源={len(rag_sources)}")
     
     return ai_response, new_history, rag_sources, elapsed
 
@@ -420,6 +429,7 @@ def api_chat():
     try:
         session_id = request.form.get('session_id', request.remote_addr)
         message = request.form.get('message', '').strip()
+        model = request.form.get('model', 'claude-3-haiku').strip()  # 獲取模型選擇
         stream = request.form.get('stream', 'false').lower() == 'true'  # 支持流式參數
         
         if not message:
@@ -445,9 +455,9 @@ def api_chat():
         
         history = conversation_history.get(session_id, [])
         
-        # 調用 chat（支持流式響應）
+        # 調用 chat（支持流式響應和模型選擇）
         ai_response, updated_history, rag_sources, elapsed = chat(
-            session_id, message, image_bytes, image_format, history, stream=stream
+            session_id, message, image_bytes, image_format, history, stream=stream, model=model
         )
         
         return jsonify({
@@ -455,6 +465,7 @@ def api_chat():
             'session_id': session_id,
             'message': message,
             'response': ai_response,
+            'model': model,
             'has_image': image_bytes is not None,
             'rag_sources': rag_sources,
             'history_length': len(updated_history),

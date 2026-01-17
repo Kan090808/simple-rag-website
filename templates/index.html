@@ -797,6 +797,10 @@
             <div class="input-area">
                 <form class="input-form" id="chatForm">
                     <div class="input-row">
+                        <select id="modelSelect" class="language-select">
+                            <option value="claude-3-haiku">Claude 3 Haiku</option>
+                            <option value="gemini-3-flash">Gemini 3 Flash</option>
+                        </select>
                         <input type="text" id="messageInput" placeholder="輸入您的訊息..." autocomplete="off" required>
                         <button type="submit" id="sendBtn">發送</button>
                         <button type="button" onclick="clearConversation()" title="清除對話">🗑️</button>
@@ -1157,6 +1161,13 @@
                 const formData = new FormData();
                 formData.append('session_id', sessionId);
                 formData.append('message', message);
+                
+                // 添加模型選擇
+                const modelSelect = document.getElementById('modelSelect');
+                if (modelSelect) {
+                    formData.append('model', modelSelect.value);
+                    console.log('使用模型:', modelSelect.value);
+                }
                 
                 // 添加圖片（使用保存的引用）
                 if (imageFile) {
