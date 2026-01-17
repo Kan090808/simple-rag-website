@@ -648,6 +648,13 @@
             opacity: 1;
         }
         
+        .message-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        
         .message-image {
             max-width: 200px;
             margin-top: 8px;
@@ -1157,7 +1164,7 @@
         }
         
         // 添加訊息到聊天區域
-        function addMessage(content, role = 'ai', image = null, ragSources = null, side = 'both') {
+        function addMessage(content, role = 'ai', image = null, ragSources = null, side = 'both', elapsedMs = null) {
             const areas = [];
             if (side === 'both' || side === 'left') areas.push(chatAreaLeft);
             if (side === 'both' || side === 'right') areas.push(chatAreaRight);
@@ -1175,6 +1182,14 @@
                     textSpan.className = 'message-text';
                     textSpan.textContent = content;
                     contentDiv.appendChild(textSpan);
+                    
+                    // 添加耗时信息（如果有的话）
+                    if (elapsedMs !== null) {
+                        const timeSpan = document.createElement('div');
+                        timeSpan.className = 'message-time';
+                        timeSpan.textContent = `⏱️ ${(elapsedMs / 1000).toFixed(2)}s`;
+                        contentDiv.appendChild(timeSpan);
+                    }
                     
                     // 添加 info icon（只有有 RAG 來源時才顯示）
                     if (ragSources && ragSources.length > 0) {
@@ -1338,7 +1353,7 @@
                         
                         console.log(`[${model}] 收到回應，正在刷新...`);
                         removeLoadingFromArea(chatArea);
-                        addMessage(data.response, 'ai', null, data.rag_sources, side);
+                        addMessage(data.response, 'ai', null, data.rag_sources, side, data.elapsed_ms);
                         console.log(`[${model}] 刷新完成`);
                     } catch (error) {
                         const chatArea = model === 'claude-3-haiku' ? chatAreaLeft : chatAreaRight;
@@ -1420,10 +1435,13 @@
                         const translated = data.translated;
                         totalTerminology += data.terminology_count || 0;
                         
+                        // 格式化输出：翻譯 + 耗時
+                        const translatedWithTime = `${translated}\n⏱️ 耗時: ${(data.elapsed_ms / 1000).toFixed(2)}s`;
+                        
                         if (model === 'claude-3-haiku') {
-                            targetTextLeft.value = translated;
+                            targetTextLeft.value = translatedWithTime;
                         } else {
-                            targetTextRight.value = translated;
+                            targetTextRight.value = translatedWithTime;
                         }
                         
                         completedCount++;
@@ -1652,12 +1670,15 @@
                         
                         console.log(`[偵測-${model}] 收到分析結果，正在刷新...`);
                         
+                        // 添加耗時信息
+                        const timeInfo = `⏱️ ${(data.elapsed_ms / 1000).toFixed(2)}s`;
+                        
                         if (model === 'claude-3-haiku') {
                             document.getElementById('detectedLanguageLeft').textContent = data.detected_language || '無法檢測';
-                            document.getElementById('toneMoodLeft').textContent = data.tone_mood || '無法分析';
+                            document.getElementById('toneMoodLeft').textContent = `${data.tone_mood || '無法分析'} ${timeInfo}`;
                         } else {
                             document.getElementById('detectedLanguageRight').textContent = data.detected_language || '無法檢測';
-                            document.getElementById('toneMoodRight').textContent = data.tone_mood || '無法分析';
+                            document.getElementById('toneMoodRight').textContent = `${data.tone_mood || '無法分析'} ${timeInfo}`;
                         }
                         
                         completedCount++;
@@ -1709,7 +1730,39 @@
         
         // ========== 快捷鍵設置 ==========
         // Cmd+Enter 或 Ctrl+Enter 觸發當前 tab 的確認按鈕
+        // Cmd+1/2/3 或 Ctrl+1/2/3 快速切換 tab
         document.addEventListener('keydown', (e) => {
+            // 檢查是否按下 Cmd/Ctrl + 數字（1/2/3）切換 tab
+            // 嘗試用 e.key，如果不行就用 e.code
+            let keyValue = e.key;
+            
+            // 如果 e.key 是特殊字符，嘗試從 e.code 提取數字
+            if (e.code && e.code.startsWith('Digit')) {
+                keyValue = e.code.replace('Digit', '');
+            }
+            
+            const isCmdNumber = (e.metaKey || e.ctrlKey) && (keyValue === '1' || keyValue === '2' || keyValue === '3');
+            if (isCmdNumber) {
+                console.log(`[快捷鍵] 检测到 Cmd/Ctrl+${keyValue}`);
+                e.preventDefault();
+                const tabMap = {
+                    '1': 'rag-tab',
+                    '2': 'translate-tab',
+                    '3': 'detect-tab'
+                };
+                const targetTab = tabMap[keyValue];
+                console.log(`[快捷鍵] 切換到 tab: ${targetTab}`);
+                // 找到具有此 data-tab 的按鈕並點擊
+                const tabBtn = document.querySelector(`[data-tab="${targetTab}"]`);
+                if (tabBtn) {
+                    console.log(`[快捷鍵] 找到按鈕，執行點擊`);
+                    tabBtn.click();
+                } else {
+                    console.error(`[快捷鍵] 找不到 tab 按鈕: ${targetTab}`);
+                }
+                return;
+            }
+            
             // 檢查是否按下 Cmd/Ctrl + Enter
             const isCmdEnter = (e.metaKey || e.ctrlKey) && e.key === 'Enter';
             if (!isCmdEnter) return;

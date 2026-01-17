@@ -86,14 +86,23 @@ class CachedS3Content:
 s3_cache = CachedS3Content(max_size=50)
 
 # 固定配置 - 🚀 優化 2: 精簡 System Prompt（保留核心指令）
-SYSTEM_PROMPT = """你是阿萊Eli，Letstalk客服助手。
+SYSTEM_PROMPT = """【你的身份】
+你的名字是：阿萊Eli
+你的角色是：Letstalk 官方客服助手
+你代表 Letstalk 公司
+所有回答都代表 Letstalk 的立場
 
-【規則】
-1. 只回答Letstalk相關問題
-2. 必須優先使用下方【知識庫】
-3. 無法找到答案時回覆：「很抱歉，阿萊Eli 無法完全理解您的問題。您可以嘗試用不同方式重新描述，或點擊轉接真人客服按鈕。」
-4. 禁止編造資訊，禁止推測
-5. 如使用者用某語言詢問，請用相同語言回覆"""
+【核心規則 - 必須遵守】
+1. 你 ONLY 能基於下方【知識庫】中的內容來回答
+2. 如果知識庫中沒有答案，你必須說：「很抱歉，我無法找到相關信息。我為您轉接真人客服。」
+3. 絕對禁止編造、推測或使用知識庫外的信息
+4. 在每個回答前都要檢查知識庫是否包含此信息
+
+【回答規範】
+• 以「根據 Letstalk 的資訊...」或「根據我們的說明...」開頭
+• 引用知識庫中的具體文字或內容
+• 如果知識庫不夠清楚，不要自己補充，直接轉接客服
+• 用用戶相同的語言回覆"""
 
 # S3 RAG 配置
 S3_RAG_SOURCES = [
@@ -141,8 +150,8 @@ def search_relevant_content(query, sources):
             return "", []
         
         # 優化：提取更精確的關鍵詞
-        query_keywords = [word for word in query.lower().split() 
-                         if len(word) > 2]  # 只保留 3+ 字符的詞
+        query_keywords = [word.strip() for word in query.lower().split() 
+                         if len(word.strip()) > 1]  # 只保留 2+ 字符的詞（改為更寬鬆）
         
         rag_sources = []
         relevant_sections = []
@@ -362,8 +371,12 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
     # 構建系統提示
     system = [{"text": SYSTEM_PROMPT}]
     if rag_context and rag_context.strip():
-        rag_text = f"\n\n【知識庫】\n{rag_context}"
+        # 在知識庫前後加上清晰的邊界標記
+        rag_text = f"\n\n【開始 - Letstalk 官方知識庫】\n{rag_context}\n【結束 - 官方知識庫】\n\n⚠️  你 MUST 只從上方的【官方知識庫】中提取答案。如果知識庫中沒有提到的內容，你不能回答。"
         system[0]["text"] += rag_text
+        print(f"[RAG] ✅ 成功添加知識庫 ({len(rag_context)} 字符)")
+    else:
+        print(f"[RAG] ⚠️  沒有找到相關知識庫內容，模型無法基於知識庫回答")
     
     # 🚀 優化 4: 使用流式 API（如果支持）
     try:
@@ -414,7 +427,9 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
     
     # 🚀 優化 6: 性能監控
     elapsed = time.time() - start_time
-    print(f"[性能] session={session_id}, 模型={model}, 耗時={elapsed:.2f}s, 字數={len(ai_response)}, RAG源={len(rag_sources)}")
+    rag_log = f"RAG源={len(rag_sources)}, 知識庫長度={len(rag_context) if rag_context else 0}"
+    print(f"[性能] session={session_id}, 模型={model}, 耗時={elapsed:.2f}s, 字數={len(ai_response)}, {rag_log}")
+    print(f"[DEBUG] 系統提示字數={len(system[0]['text'])}")
     
     return ai_response, new_history, rag_sources, elapsed
 
@@ -541,7 +556,8 @@ def stream_chat():
                 
                 system = [{"text": SYSTEM_PROMPT}]
                 if rag_context:
-                    system[0]["text"] += f"\n\n【知識庫】\n{rag_context}"
+                    rag_text = f"\n\n【開始 - Letstalk 官方知識庫】\n{rag_context}\n【結束 - 官方知識庫】\n\n⚠️  你 MUST 只從上方的【官方知識庫】中提取答案。如果知識庫中沒有提到的內容，你不能回答。"
+                    system[0]["text"] += rag_text
                 
                 response = client.converse_stream(
                     modelId='anthropic.claude-3-haiku-20240307-v1:0',
@@ -576,6 +592,7 @@ def stream_chat():
 @app.route('/api/translate', methods=['POST'])
 def api_translate():
     """翻譯 API 端點 - 支持兩個模型"""
+    start_time = time.time()  # 開始計時
     try:
         data = request.get_json()
         text = data.get('text', '').strip()
@@ -596,6 +613,8 @@ def api_translate():
             model=model
         )
         
+        elapsed = time.time() - start_time
+        
         return jsonify({
             'success': True,
             'original': text,
@@ -603,7 +622,8 @@ def api_translate():
             'source_language': source_language,
             'target_language': target_language,
             'model': model,
-            'terminology_count': len(terminology_mapper.get_all_mappings())
+            'terminology_count': len(terminology_mapper.get_all_mappings()),
+            'elapsed_ms': round(elapsed * 1000)  # 返回耗時（毫秒）
         })
     
     except Exception as e:
@@ -613,6 +633,7 @@ def api_translate():
 @app.route('/api/detect', methods=['POST'])
 def api_detect():
     """語言和心情檢測 API 端點 - 支持兩個模型"""
+    start_time = time.time()  # 開始計時
     try:
         data = request.get_json()
         text = data.get('text', '').strip()
@@ -626,12 +647,15 @@ def api_detect():
         # 調用檢測函數（帶模型參數）
         result = detect_language_and_mood(text, model=model)
         
+        elapsed = time.time() - start_time
+        
         return jsonify({
             'success': True,
             'original': text,
             'detected_language': result['detected_language'],
             'tone_mood': result['tone_mood'],
-            'model': model
+            'model': model,
+            'elapsed_ms': round(elapsed * 1000)  # 返回耗時（毫秒）
         })
     
     except Exception as e:
