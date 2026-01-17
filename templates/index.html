@@ -51,6 +51,263 @@
             opacity: 0.9;
         }
         
+        /* Tab 樣式 */
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid #eee;
+            background: white;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            background: white;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn:hover {
+            color: #667eea;
+        }
+        
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        /* Tab 內容 */
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 翻譯界面樣式 */
+        .translate-area {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 20px;
+            gap: 15px;
+        }
+        
+        .translate-container {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+        }
+        
+        .translate-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-header h3 {
+            font-size: 14px;
+            color: #333;
+            margin: 0;
+        }
+        
+        .language-select {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 12px;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .translate-textarea {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-size: 14px;
+            resize: none;
+        }
+        
+        .translate-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .translate-textarea[readonly] {
+            background: #f9f9f9;
+            color: #333;
+        }
+        
+        .translate-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .translate-button {
+            flex: 1;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .translate-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+        }
+        
+        .translate-button.secondary {
+            background: #6c757d;
+        }
+        
+        .translate-button.secondary:hover:not(:disabled) {
+            box-shadow: 0 10px 20px rgba(108, 117, 125, 0.2);
+        }
+        
+        .translate-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .translate-status {
+            height: 30px;
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .translate-status.loading {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .translate-status.success {
+            color: #28a745;
+        }
+        
+        .translate-status.error {
+            color: #dc3545;
+        }
+        
+        /* 專有名詞 Modal */
+        .terminology-modal-content {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .terminology-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        
+        .terminology-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .terminology-item .term-text {
+            font-size: 13px;
+            color: #333;
+        }
+        
+        .terminology-item .term-original {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .terminology-item .term-arrow {
+            margin: 0 8px;
+            color: #999;
+        }
+        
+        .terminology-item .term-translated {
+            color: #666;
+        }
+        
+        .terminology-item .delete-btn {
+            padding: 4px 8px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        .terminology-item .delete-btn:hover {
+            background: #c82333;
+        }
+        
+        .terminology-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .terminology-form input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        
+        .terminology-form input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .terminology-form button {
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .terminology-form button:hover {
+            background: #5568d3;
+        }
+        
         .chat-area {
             flex: 1;
             overflow-y: auto;
@@ -355,25 +612,77 @@
     <div class="container">
         <div class="header">
             <h1>🤖 Bedrock Agent Core</h1>
-            <p>AWS Claude 3 Haiku - 支持文字和圖片</p>
+            <p>AWS Claude 3 Haiku - RAG & 翻譯助手</p>
         </div>
         
-        <div class="chat-area" id="chatArea"></div>
+        <!-- Tab 標籤 -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="rag-tab">📚 RAG 助手</button>
+            <button class="tab-btn" data-tab="translate-tab">🌍 翻譯助手</button>
+        </div>
         
-        <div class="input-area">
-            <form class="input-form" id="chatForm">
-                <div class="input-row">
-                    <input type="text" id="messageInput" placeholder="輸入您的訊息..." autocomplete="off" required>
-                    <button type="submit" id="sendBtn">發送</button>
-                    <button type="button" onclick="clearConversation()" title="清除對話">🗑️</button>
+        <!-- RAG Tab 內容 -->
+        <div id="rag-tab" class="tab-content active">
+            <div class="chat-area" id="chatArea"></div>
+            
+            <div class="input-area">
+                <form class="input-form" id="chatForm">
+                    <div class="input-row">
+                        <input type="text" id="messageInput" placeholder="輸入您的訊息..." autocomplete="off" required>
+                        <button type="submit" id="sendBtn">發送</button>
+                        <button type="button" onclick="clearConversation()" title="清除對話">🗑️</button>
+                    </div>
+                    <div class="preview-container" id="previewContainer" style="display: none;">
+                        <span>已選擇圖片：</span>
+                        <img id="imagePreview" class="image-preview" alt="預覽">
+                        <button type="button" onclick="clearImage()">清除</button>
+                    </div>
+                    <input type="file" id="imageInput" accept="image/jpeg,image/png,image/gif,image/webp" title="選擇圖片（可選）">
+                </form>
+            </div>
+        </div>
+        
+        <!-- 翻譯 Tab 內容 -->
+        <div id="translate-tab" class="tab-content">
+            <div class="translate-area">
+                <div class="translate-container">
+                    <!-- 左側：原文 -->
+                    <div class="translate-section">
+                        <div class="section-header">
+                            <h3>原文</h3>
+                            <span style="font-size: 12px; color: #999;">(自動偵測)</span>
+                        </div>
+                        <textarea id="sourceText" class="translate-textarea" placeholder="輸入要翻譯的文本..."></textarea>
+                    </div>
+                    
+                    <!-- 右側：譯文 -->
+                    <div class="translate-section">
+                        <div class="section-header">
+                            <h3>譯文</h3>
+                            <select id="targetLanguage" class="language-select">
+                                <option value="繁體中文">繁體中文</option>
+                                <option value="簡體中文">簡體中文</option>
+                                <option value="English">英文</option>
+                                <option value="日文">日文</option>
+                                <option value="韓文">韓文</option>
+                                <option value="法文">法文</option>
+                                <option value="德文">德文</option>
+                                <option value="西班牙文">西班牙文</option>
+                            </select>
+                        </div>
+                        <textarea id="targetText" class="translate-textarea" placeholder="翻譯結果會顯示在這裡..." readonly></textarea>
+                    </div>
                 </div>
-                <div class="preview-container" id="previewContainer" style="display: none;">
-                    <span>已選擇圖片：</span>
-                    <img id="imagePreview" class="image-preview" alt="預覽">
-                    <button type="button" onclick="clearImage()">清除</button>
+                
+                <!-- 翻譯按鈕和專有名詞管理 -->
+                <div class="translate-controls">
+                    <button id="translateBtn" class="translate-button">🌍 翻譯</button>
+                    <button id="copyBtn" class="translate-button secondary" onclick="copyTranslation()">📋 複製</button>
+                    <button id="terminologyBtn" class="translate-button secondary" onclick="openTerminologyModal()">📚 管理專有名詞</button>
                 </div>
-                <input type="file" id="imageInput" accept="image/jpeg,image/png,image/gif,image/webp" title="選擇圖片（可選）">
-            </form>
+                
+                <div id="translateStatus" class="translate-status"></div>
+            </div>
         </div>
     </div>
     
@@ -386,7 +695,69 @@
         </div>
     </div>
     
+    <!-- 專有名詞管理 Modal -->
+    <div id="terminologyModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeTerminologyModal()">&times;</span>
+            <div class="modal-header">📚 管理專有名詞</div>
+            <div class="terminology-modal-content">
+                <!-- 現有專有名詞列表 -->
+                <div>
+                    <h4 style="margin-bottom: 10px; font-size: 13px;">已保存的對照表</h4>
+                    <div id="terminologyList" class="terminology-list"></div>
+                </div>
+                
+                <!-- 新增專有名詞表單 -->
+                <div>
+                    <h4 style="margin-bottom: 10px; font-size: 13px;">新增對照</h4>
+                    <div class="terminology-form">
+                        <input type="text" id="termOriginal" placeholder="原文術語 (英文)" required>
+                        <input type="text" id="termTranslated" placeholder="翻譯 (中文)" required>
+                        <button type="button" onclick="addTerminology()">新增</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <script>
+        // ========== Tab 切換功能 ==========
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        // 從 localStorage 獲取上次的 tab，預設為 'rag-tab'
+        const lastActiveTab = localStorage.getItem('active_tab') || 'rag-tab';
+        
+        // 初始化：設置上次選擇的 tab 為 active
+        tabBtns.forEach(btn => {
+            const tabName = btn.getAttribute('data-tab');
+            if (tabName === lastActiveTab) {
+                btn.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+            } else {
+                btn.classList.remove('active');
+                document.getElementById(tabName).classList.remove('active');
+            }
+        });
+        
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.getAttribute('data-tab');
+                
+                // 移除所有 active 狀態
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                
+                // 添加 active 狀態
+                btn.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+                
+                // 保存到 localStorage
+                localStorage.setItem('active_tab', tabName);
+            });
+        });
+        
+        // ========== RAG 聊天功能 ==========
         const chatArea = document.getElementById('chatArea');
         const chatForm = document.getElementById('chatForm');
         const messageInput = document.getElementById('messageInput');
@@ -523,9 +894,13 @@
         
         // 點擊 Modal 外部時關閉
         window.onclick = function(event) {
-            const modal = document.getElementById('ragModal');
-            if (event.target === modal) {
-                modal.classList.remove('show');
+            const ragModal = document.getElementById('ragModal');
+            const terminologyModal = document.getElementById('terminologyModal');
+            if (event.target === ragModal) {
+                ragModal.classList.remove('show');
+            }
+            if (event.target === terminologyModal) {
+                terminologyModal.classList.remove('show');
             }
         }
         
@@ -614,6 +989,184 @@
             }
         });
         
+        // ========== 翻譯功能 ==========
+        const sourceText = document.getElementById('sourceText');
+        const targetText = document.getElementById('targetText');
+        const targetLanguage = document.getElementById('targetLanguage');
+        const translateBtn = document.getElementById('translateBtn');
+        const translateStatus = document.getElementById('translateStatus');
+        
+        // 翻譯文本
+        translateBtn.addEventListener('click', async () => {
+            const text = sourceText.value.trim();
+            if (!text) {
+                setStatus('請輸入要翻譯的文本', 'error');
+                return;
+            }
+            
+            setStatus('正在翻譯...', 'loading');
+            translateBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/translate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        text: text,
+                        source_language: 'auto',
+                        target_language: targetLanguage.value
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || '翻譯失敗');
+                }
+                
+                targetText.value = data.translated;
+                setStatus(`✅ 翻譯完成 (使用了 ${data.terminology_count} 個專有名詞)`, 'success');
+            } catch (error) {
+                setStatus(`❌ 錯誤: ${error.message}`, 'error');
+                console.error('翻譯錯誤:', error);
+            } finally {
+                translateBtn.disabled = false;
+            }
+        });
+        
+        // 設置狀態信息
+        function setStatus(message, status) {
+            translateStatus.textContent = message;
+            translateStatus.className = `translate-status ${status}`;
+        }
+        
+        // 複製翻譯結果
+        function copyTranslation() {
+            if (!targetText.value) {
+                setStatus('沒有翻譯結果可複製', 'error');
+                return;
+            }
+            
+            navigator.clipboard.writeText(targetText.value).then(() => {
+                setStatus('✅ 已複製到剪貼板', 'success');
+                setTimeout(() => setStatus('', ''), 2000);
+            }).catch(err => {
+                setStatus('複製失敗: ' + err, 'error');
+            });
+        }
+        
+        // ========== 專有名詞管理 ==========
+        let currentTerminologies = {};
+        
+        // 打開專有名詞 Modal
+        function openTerminologyModal() {
+            const modal = document.getElementById('terminologyModal');
+            modal.classList.add('show');
+            loadTerminologies();
+        }
+        
+        // 關閉專有名詞 Modal
+        function closeTerminologyModal() {
+            const modal = document.getElementById('terminologyModal');
+            modal.classList.remove('show');
+        }
+        
+        // 加載專有名詞列表
+        async function loadTerminologies() {
+            try {
+                const response = await fetch('/api/terminology');
+                const data = await response.json();
+                
+                if (!response.ok) throw new Error(data.error);
+                
+                currentTerminologies = data.mappings || {};
+                renderTerminologyList();
+            } catch (error) {
+                console.error('加載專有名詞失敗:', error);
+            }
+        }
+        
+        // 渲染專有名詞列表
+        function renderTerminologyList() {
+            const list = document.getElementById('terminologyList');
+            list.innerHTML = '';
+            
+            if (Object.keys(currentTerminologies).length === 0) {
+                list.innerHTML = '<p style="color: #999; font-size: 13px;">尚無已保存的專有名詞</p>';
+                return;
+            }
+            
+            for (const [original, translated] of Object.entries(currentTerminologies)) {
+                const item = document.createElement('div');
+                item.className = 'terminology-item';
+                item.innerHTML = `
+                    <div class="term-text">
+                        <span class="term-original">${original}</span>
+                        <span class="term-arrow">→</span>
+                        <span class="term-translated">${translated}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteTerminology('${original}')">刪除</button>
+                `;
+                list.appendChild(item);
+            }
+        }
+        
+        // 新增專有名詞
+        async function addTerminology() {
+            const original = document.getElementById('termOriginal').value.trim();
+            const translated = document.getElementById('termTranslated').value.trim();
+            
+            if (!original || !translated) {
+                alert('請填寫完整的原文和翻譯');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/terminology', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({original, translated})
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) throw new Error(data.error);
+                
+                // 清空表單
+                document.getElementById('termOriginal').value = '';
+                document.getElementById('termTranslated').value = '';
+                
+                // 重新加載列表
+                loadTerminologies();
+            } catch (error) {
+                alert(`❌ 新增失敗: ${error.message}`);
+                console.error('新增專有名詞失敗:', error);
+            }
+        }
+        
+        // 刪除專有名詞
+        function deleteTerminology(original) {
+            if (!confirm(`確定要刪除 "${original}" 嗎？`)) return;
+            
+            // 發送 DELETE 請求到後端
+            fetch('/api/terminology', {
+                method: 'DELETE',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({original: original})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    alert(`❌ 刪除失敗: ${data.error}`);
+                    return;
+                }
+                loadTerminologies(); // 重新加載列表
+            })
+            .catch(error => {
+                alert(`❌ 刪除失敗: ${error.message}`);
+                console.error('刪除專有名詞失敗:', error);
+            });
+        }
         // 初始化
         messageInput.focus();
     </script>

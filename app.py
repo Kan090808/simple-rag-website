@@ -7,6 +7,19 @@ import time
 from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import threading
+import json
+import sys
+import importlib.util
+
+# 動態導入翻譯模組（處理文件名中的 - 號）
+spec = importlib.util.spec_from_file_location("translate_agent", os.path.join(os.path.dirname(__file__), "translate-agent.py"))
+translate_agent_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(translate_agent_module)
+
+translate = translate_agent_module.translate
+terminology_mapper = translate_agent_module.terminology_mapper
+update_terminology = translate_agent_module.update_terminology
+get_terminology_mappings = translate_agent_module.get_terminology_mappings
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB 圖片上限
@@ -528,6 +541,107 @@ def stream_chat():
             'X-Accel-Buffering': 'no'
         }
     except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/translate', methods=['POST'])
+def api_translate():
+    """翻譯 API 端點"""
+    try:
+        data = request.get_json()
+        text = data.get('text', '').strip()
+        source_language = data.get('source_language', 'auto')
+        target_language = data.get('target_language', 'zh-TW')
+        
+        if not text:
+            return jsonify({'error': '文本不能為空'}), 400
+        
+        print(f"[翻譯] {source_language} -> {target_language}: {text[:100]}...")
+        
+        # 調用翻譯函數
+        translated_text = translate(
+            text, 
+            source_language=source_language, 
+            target_language=target_language
+        )
+        
+        return jsonify({
+            'success': True,
+            'original': text,
+            'translated': translated_text,
+            'source_language': source_language,
+            'target_language': target_language,
+            'terminology_count': len(terminology_mapper.get_all_mappings())
+        })
+    
+    except Exception as e:
+        print(f"翻譯 API 錯誤: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/terminology', methods=['GET'])
+def get_terminology():
+    """獲取專有名詞對照表"""
+    try:
+        mappings = terminology_mapper.get_all_mappings()
+        return jsonify({
+            'success': True,
+            'mappings': mappings,
+            'count': len(mappings)
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/terminology', methods=['POST'])
+def update_terminology_api():
+    """添加或更新專有名詞"""
+    try:
+        data = request.get_json()
+        original = data.get('original', '').strip()
+        translated = data.get('translated', '').strip()
+        
+        if not original or not translated:
+            return jsonify({'error': '原文和翻譯不能為空'}), 400
+        
+        terminology_mapper.add_term(original, translated)
+        
+        return jsonify({
+            'success': True,
+            'message': f'已新增: {original} -> {translated}',
+            'mappings': terminology_mapper.get_all_mappings()
+        })
+    
+    except Exception as e:
+        print(f"專有名詞更新錯誤: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/terminology', methods=['DELETE'])
+def delete_terminology_api():
+    """刪除專有名詞"""
+    try:
+        data = request.get_json()
+        original = data.get('original', '').strip()
+        
+        if not original:
+            return jsonify({'error': '專有名詞不能為空'}), 400
+        
+        mappings = terminology_mapper.get_all_mappings()
+        if original not in mappings:
+            return jsonify({'error': '專有名詞不存在'}), 404
+        
+        # 刪除項目
+        del mappings[original]
+        
+        # 重新保存整個對照表
+        terminology_mapper.mapping = mappings
+        terminology_mapper._save_mapping()
+        
+        return jsonify({
+            'success': True,
+            'message': f'已刪除: {original}',
+            'mappings': terminology_mapper.get_all_mappings()
+        })
+    
+    except Exception as e:
+        print(f"刪除專有名詞錯誤: {e}")
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
