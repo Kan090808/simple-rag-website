@@ -3,17 +3,25 @@ import boto3
 
 client = boto3.client('bedrock-runtime', region_name='ap-northeast-1')
 
-def detect_language_and_mood(text):
+def detect_language_and_mood(text, model='claude-3-haiku'):
     """檢測文本的語言和心情
     
     Args:
         text: 要分析的文本
+        model: 使用的模型 ('claude-3-haiku' 或 'nova-lite')
     
     Returns:
         dict: 包含以下鍵值
         - 'detected_language': 檢測到的語言
         - 'tone_mood': 文本的語氣和心情
     """
+    
+    # 模型映射
+    model_map = {
+        'claude-3-haiku': 'anthropic.claude-3-haiku-20240307-v1:0',
+        'nova-lite': 'amazon.nova-lite-v1:0'
+    }
+    model_id = model_map.get(model, 'anthropic.claude-3-haiku-20240307-v1:0')
     
     system_prompt = """你是一個專業的語言和情感分析專家。
 
@@ -50,7 +58,7 @@ def detect_language_and_mood(text):
     
     try:
         response = client.converse(
-            modelId='anthropic.claude-3-haiku-20240307-v1:0',
+            modelId=model_id,
             messages=[
                 {
                     "role": "user",

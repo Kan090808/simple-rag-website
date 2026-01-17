@@ -71,7 +71,7 @@ class TerminologyMapper:
 # 初始化對照表管理器
 terminology_mapper = TerminologyMapper()
 
-def translate(text, source_language='auto', target_language='zh-TW', custom_instructions=None):
+def translate(text, source_language='auto', target_language='zh-TW', custom_instructions=None, model='claude-3-haiku'):
     """翻譯文本，確保專有名詞準確性
     
     Args:
@@ -79,10 +79,18 @@ def translate(text, source_language='auto', target_language='zh-TW', custom_inst
         source_language: 源語言 ('auto' 表示自動檢測)
         target_language: 目標語言 (預設為繁體中文)
         custom_instructions: 自定義指示 (可選)
+        model: 使用的模型 ('claude-3-haiku' 或 'nova-lite')
     
     Returns:
         翻譯後的文本
     """
+    
+    # 模型映射
+    model_map = {
+        'claude-3-haiku': 'anthropic.claude-3-haiku-20240307-v1:0',
+        'nova-lite': 'amazon.nova-lite-v1:0'
+    }
+    model_id = model_map.get(model, 'anthropic.claude-3-haiku-20240307-v1:0')
     
     # 語言代碼對應
     language_names = {
@@ -140,7 +148,7 @@ def translate(text, source_language='auto', target_language='zh-TW', custom_inst
     
     try:
         response = client.converse(
-            modelId='anthropic.claude-3-haiku-20240307-v1:0',
+            modelId=model_id,
             messages=[
                 {
                     "role": "user",

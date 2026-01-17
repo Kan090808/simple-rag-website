@@ -327,7 +327,7 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
     
     Args:
         stream: 是否使用流式響應（加快首個 token 出現時間）
-        model: 模型選擇 ('claude-3-haiku' 或 'gemini-3-flash')
+        model: 模型選擇 ('claude-3-haiku' 或 'nova-lite')
     """
     start_time = time.time()  # 性能監控
     
@@ -337,7 +337,7 @@ def chat(session_id, message, image_bytes=None, image_format=None, history=None,
     # 模型映射
     model_map = {
         'claude-3-haiku': 'anthropic.claude-3-haiku-20240307-v1:0',
-        'gemini-3-flash': 'us.anthropic.claude-3-5-sonnet-20241022-v2:0'  # Gemini 3 Flash 可能需要對應的 model ID
+        'nova-lite': 'amazon.nova-lite-v1:0'
     }
     
     model_id = model_map.get(model, 'anthropic.claude-3-haiku-20240307-v1:0')
@@ -575,23 +575,25 @@ def stream_chat():
 
 @app.route('/api/translate', methods=['POST'])
 def api_translate():
-    """翻譯 API 端點"""
+    """翻譯 API 端點 - 支持兩個模型"""
     try:
         data = request.get_json()
         text = data.get('text', '').strip()
         source_language = data.get('source_language', 'auto')
         target_language = data.get('target_language', 'zh-TW')
+        model = data.get('model', 'claude-3-haiku').strip()  # 獲取模型選擇
         
         if not text:
             return jsonify({'error': '文本不能為空'}), 400
         
-        print(f"[翻譯] {source_language} -> {target_language}: {text[:100]}...")
+        print(f"[翻譯] {model}: {source_language} -> {target_language}: {text[:100]}...")
         
-        # 調用翻譯函數
+        # 調用翻譯函數（帶模型參數）
         translated_text = translate(
             text, 
             source_language=source_language, 
-            target_language=target_language
+            target_language=target_language,
+            model=model
         )
         
         return jsonify({
@@ -600,6 +602,7 @@ def api_translate():
             'translated': translated_text,
             'source_language': source_language,
             'target_language': target_language,
+            'model': model,
             'terminology_count': len(terminology_mapper.get_all_mappings())
         })
     
@@ -609,24 +612,26 @@ def api_translate():
 
 @app.route('/api/detect', methods=['POST'])
 def api_detect():
-    """語言和心情檢測 API 端點"""
+    """語言和心情檢測 API 端點 - 支持兩個模型"""
     try:
         data = request.get_json()
         text = data.get('text', '').strip()
+        model = data.get('model', 'claude-3-haiku').strip()  # 獲取模型選擇
         
         if not text:
             return jsonify({'error': '文本不能為空'}), 400
         
-        print(f"[檢測] 文本: {text[:100]}...")
+        print(f"[檢測] {model}: 文本: {text[:100]}...")
         
-        # 調用檢測函數
-        result = detect_language_and_mood(text)
+        # 調用檢測函數（帶模型參數）
+        result = detect_language_and_mood(text, model=model)
         
         return jsonify({
             'success': True,
             'original': text,
             'detected_language': result['detected_language'],
-            'tone_mood': result['tone_mood']
+            'tone_mood': result['tone_mood'],
+            'model': model
         })
     
     except Exception as e:

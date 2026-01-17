@@ -26,11 +26,11 @@
             border-radius: 12px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             width: 100%;
-            max-width: 800px;
+            max-width: 1400px;
             display: flex;
             flex-direction: column;
             height: 90vh;
-            max-height: 800px;
+            max-height: 900px;
         }
         
         .header {
@@ -378,6 +378,102 @@
         
         .detect-status.error {
             color: #dc3545;
+        }
+        
+        /* ===== 新增：模型對比布局 ===== */
+        
+        /* RAG 對比布局 */
+        .rag-compare-container {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        .rag-compare-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .rag-compare-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .rag-compare-section .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            border: none;
+        }
+        
+        /* 翻譯對比布局 */
+        .translate-input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 0;
+        }
+        
+        .translate-compare-container {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        .translate-compare-container .translate-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 12px;
+        }
+        
+        .translate-compare-container .translate-textarea {
+            flex: 1;
+        }
+        
+        /* 偵測對比布局 */
+        .detect-compare-container {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        .detect-result-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .detect-result-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .detect-result-section .detect-results {
+            padding: 15px;
+            background: white;
+            border: none;
+            border-radius: 0;
+            margin: 0;
         }
             color: #333;
             flex: 1;
@@ -792,18 +888,26 @@
         
         <!-- RAG Tab 內容 -->
         <div id="rag-tab" class="tab-content active">
-            <div class="chat-area" id="chatArea"></div>
+            <div class="rag-compare-container">
+                <!-- 左側：Claude 3 Haiku -->
+                <div class="rag-compare-section">
+                    <div class="rag-compare-header">📘 Claude 3 Haiku</div>
+                    <div class="chat-area" id="chatAreaLeft"></div>
+                </div>
+                
+                <!-- 右側：Nova Lite -->
+                <div class="rag-compare-section">
+                    <div class="rag-compare-header">🚀 Nova Lite</div>
+                    <div class="chat-area" id="chatAreaRight"></div>
+                </div>
+            </div>
             
             <div class="input-area">
                 <form class="input-form" id="chatForm">
                     <div class="input-row">
-                        <select id="modelSelect" class="language-select">
-                            <option value="claude-3-haiku">Claude 3 Haiku</option>
-                            <option value="gemini-3-flash">Gemini 3 Flash</option>
-                        </select>
-                        <input type="text" id="messageInput" placeholder="輸入您的訊息..." autocomplete="off" required>
+                        <input type="text" id="messageInput" placeholder="輸入您的訊息（同時發送給兩個模型）..." autocomplete="off" required>
                         <button type="submit" id="sendBtn">發送</button>
-                        <button type="button" onclick="clearConversation()" title="清除對話">🗑️</button>
+                        <button type="button" onclick="clearRagComparison()" title="清除對話">🗑️</button>
                     </div>
                     <div class="preview-container" id="previewContainer" style="display: none;">
                         <span>已選擇圖片：</span>
@@ -818,39 +922,52 @@
         <!-- 翻譯 Tab 內容 -->
         <div id="translate-tab" class="tab-content">
             <div class="translate-area">
-                <div class="translate-container">
-                    <!-- 左側：原文 -->
+                <!-- 上：原文輸入 -->
+                <div class="translate-input-section">
+                    <div class="section-header">
+                        <h3>原文</h3>
+                        <span style="font-size: 12px; color: #999;">(自動偵測)</span>
+                    </div>
+                    <textarea id="sourceText" class="translate-textarea" placeholder="輸入要翻譯的文本..."></textarea>
+                    
+                    <div class="section-header">
+                        <h3>目標語言</h3>
+                    </div>
+                    <select id="targetLanguage" class="language-select">
+                        <option value="繁體中文">繁體中文</option>
+                        <option value="簡體中文">簡體中文</option>
+                        <option value="English">英文</option>
+                        <option value="日文">日文</option>
+                        <option value="韓文">韓文</option>
+                        <option value="法文">法文</option>
+                        <option value="德文">德文</option>
+                        <option value="西班牙文">西班牙文</option>
+                    </select>
+                </div>
+                
+                <!-- 下：兩個模型的翻譯結果對比 -->
+                <div class="translate-compare-container">
+                    <!-- 左：Claude 3 Haiku 翻譯 -->
                     <div class="translate-section">
                         <div class="section-header">
-                            <h3>原文</h3>
-                            <span style="font-size: 12px; color: #999;">(自動偵測)</span>
+                            <h3>📘 Claude 3 Haiku</h3>
                         </div>
-                        <textarea id="sourceText" class="translate-textarea" placeholder="輸入要翻譯的文本..."></textarea>
+                        <textarea id="targetTextLeft" class="translate-textarea" placeholder="Claude 3 Haiku 翻譯結果..." readonly></textarea>
                     </div>
                     
-                    <!-- 右側：譯文 -->
+                    <!-- 右：Nova Lite 翻譯 -->
                     <div class="translate-section">
                         <div class="section-header">
-                            <h3>譯文</h3>
-                            <select id="targetLanguage" class="language-select">
-                                <option value="繁體中文">繁體中文</option>
-                                <option value="簡體中文">簡體中文</option>
-                                <option value="English">英文</option>
-                                <option value="日文">日文</option>
-                                <option value="韓文">韓文</option>
-                                <option value="法文">法文</option>
-                                <option value="德文">德文</option>
-                                <option value="西班牙文">西班牙文</option>
-                            </select>
+                            <h3>🚀 Nova Lite</h3>
                         </div>
-                        <textarea id="targetText" class="translate-textarea" placeholder="翻譯結果會顯示在這裡..." readonly></textarea>
+                        <textarea id="targetTextRight" class="translate-textarea" placeholder="Nova Lite 翻譯結果..." readonly></textarea>
                     </div>
                 </div>
                 
                 <!-- 翻譯按鈕和專有名詞管理 -->
                 <div class="translate-controls">
                     <button id="translateBtn" class="translate-button">🌍 翻譯</button>
-                    <button id="copyBtn" class="translate-button secondary" onclick="copyTranslation()">📋 複製</button>
+                    <button id="copyBtn" class="translate-button secondary" onclick="copyTranslations()">📋 複製兩個</button>
                     <button id="terminologyBtn" class="translate-button secondary" onclick="openTerminologyModal()">📚 管理專有名詞</button>
                 </div>
                 
@@ -861,33 +978,52 @@
         <!-- 偵測語言和心情 Tab 內容 -->
         <div id="detect-tab" class="tab-content">
             <div class="detect-area">
-                <div class="detect-container">
-                    <!-- 輸入文本框 -->
-                    <div class="detect-input-section">
-                        <h3>輸入文本</h3>
-                        <textarea id="detectInput" class="detect-textarea" placeholder="輸入要分析的文本..."></textarea>
-                    </div>
+                <!-- 上：輸入文本框 -->
+                <div class="detect-input-section">
+                    <h3>輸入文本</h3>
+                    <textarea id="detectInput" class="detect-textarea" placeholder="輸入要分析的文本..."></textarea>
                     
                     <!-- 檢測按鈕 -->
                     <div class="detect-button-area">
                         <button id="detectBtn" class="detect-button">🔍 檢測</button>
                         <button id="detectClearBtn" class="detect-button secondary" onclick="clearDetectResults()">清除</button>
                     </div>
-                    
-                    <!-- 檢測結果 -->
-                    <div id="detectResults" class="detect-results" style="display: none;">
-                        <div class="detect-result-item">
-                            <span class="detect-result-label">🗣️ 檢測語言：</span>
-                            <span id="detectedLanguageDisplay" class="detect-result-value"></span>
-                        </div>
-                        <div class="detect-result-item">
-                            <span class="detect-result-label">💭 語氣心情：</span>
-                            <span id="toneMoodDisplay" class="detect-result-value"></span>
+                </div>
+                
+                <!-- 下：兩個模型的檢測結果對比 -->
+                <div class="detect-compare-container">
+                    <!-- 左：Claude 3 Haiku 結果 -->
+                    <div class="detect-result-section">
+                        <div class="detect-result-header">📘 Claude 3 Haiku</div>
+                        <div id="detectResultsLeft" class="detect-results" style="display: none;">
+                            <div class="detect-result-item">
+                                <span class="detect-result-label">🗣️ 檢測語言：</span>
+                                <span id="detectedLanguageLeft" class="detect-result-value"></span>
+                            </div>
+                            <div class="detect-result-item">
+                                <span class="detect-result-label">💭 語氣心情：</span>
+                                <span id="toneMoodLeft" class="detect-result-value"></span>
+                            </div>
                         </div>
                     </div>
                     
-                    <div id="detectStatus" class="detect-status"></div>
+                    <!-- 右：Nova Lite 結果 -->
+                    <div class="detect-result-section">
+                        <div class="detect-result-header">🚀 Nova Lite</div>
+                        <div id="detectResultsRight" class="detect-results" style="display: none;">
+                            <div class="detect-result-item">
+                                <span class="detect-result-label">🗣️ 檢測語言：</span>
+                                <span id="detectedLanguageRight" class="detect-result-value"></span>
+                            </div>
+                            <div class="detect-result-item">
+                                <span class="detect-result-label">💭 語氣心情：</span>
+                                <span id="toneMoodRight" class="detect-result-value"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+                
+                <div id="detectStatus" class="detect-status"></div>
             </div>
         </div>
     </div>
@@ -964,7 +1100,8 @@
         });
         
         // ========== RAG 聊天功能 ==========
-        const chatArea = document.getElementById('chatArea');
+        const chatAreaLeft = document.getElementById('chatAreaLeft');
+        const chatAreaRight = document.getElementById('chatAreaRight');
         const chatForm = document.getElementById('chatForm');
         const messageInput = document.getElementById('messageInput');
         const imageInput = document.getElementById('imageInput');
@@ -998,8 +1135,8 @@
             previewContainer.style.display = 'none';
         }
         
-        // 清除對話歷史
-        async function clearConversation() {
+        // 清除 RAG 對話歷史
+        async function clearRagComparison() {
             if (!confirm('確定要清除所有對話嗎？')) return;
             
             try {
@@ -1010,7 +1147,8 @@
                 });
                 
                 if (response.ok) {
-                    chatArea.innerHTML = '';
+                    chatAreaLeft.innerHTML = '';
+                    chatAreaRight.innerHTML = '';
                     console.log('對話已清除');
                 }
             } catch (error) {
@@ -1019,45 +1157,51 @@
         }
         
         // 添加訊息到聊天區域
-        function addMessage(content, role = 'ai', image = null, ragSources = null) {
-            const msgDiv = document.createElement('div');
-            msgDiv.className = `message ${role}`;
+        function addMessage(content, role = 'ai', image = null, ragSources = null, side = 'both') {
+            const areas = [];
+            if (side === 'both' || side === 'left') areas.push(chatAreaLeft);
+            if (side === 'both' || side === 'right') areas.push(chatAreaRight);
             
-            const contentDiv = document.createElement('div');
-            contentDiv.className = 'message-content';
-            
-            if (role === 'ai') {
-                // AI 回答：包含文本和 info icon
-                const textSpan = document.createElement('div');
-                textSpan.className = 'message-text';
-                textSpan.textContent = content;
-                contentDiv.appendChild(textSpan);
+            areas.forEach(chatArea => {
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `message ${role}`;
                 
-                // 添加 info icon（只有有 RAG 來源時才顯示）
-                if (ragSources && ragSources.length > 0) {
-                    const infoIcon = document.createElement('div');
-                    infoIcon.className = 'rag-info-icon';
-                    infoIcon.textContent = 'ℹ️';
-                    infoIcon.title = '查看回答依據';
-                    infoIcon.onclick = () => openRagModal(ragSources);
-                    contentDiv.appendChild(infoIcon);
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                
+                if (role === 'ai') {
+                    // AI 回答：包含文本和 info icon
+                    const textSpan = document.createElement('div');
+                    textSpan.className = 'message-text';
+                    textSpan.textContent = content;
+                    contentDiv.appendChild(textSpan);
+                    
+                    // 添加 info icon（只有有 RAG 來源時才顯示）
+                    if (ragSources && ragSources.length > 0) {
+                        const infoIcon = document.createElement('div');
+                        infoIcon.className = 'rag-info-icon';
+                        infoIcon.textContent = 'ℹ️';
+                        infoIcon.title = '查看回答依據';
+                        infoIcon.onclick = () => openRagModal(ragSources);
+                        contentDiv.appendChild(infoIcon);
+                    }
+                } else {
+                    // 用戶訊息
+                    contentDiv.textContent = content;
                 }
-            } else {
-                // 用戶訊息
-                contentDiv.textContent = content;
-            }
-            
-            msgDiv.appendChild(contentDiv);
-            
-            if (image) {
-                const imgEl = document.createElement('img');
-                imgEl.src = image;
-                imgEl.className = 'message-image';
-                contentDiv.appendChild(imgEl);
-            }
-            
-            chatArea.appendChild(msgDiv);
-            chatArea.scrollTop = chatArea.scrollHeight;
+                
+                msgDiv.appendChild(contentDiv);
+                
+                if (image) {
+                    const imgEl = document.createElement('img');
+                    imgEl.src = image;
+                    imgEl.className = 'message-image';
+                    contentDiv.appendChild(imgEl);
+                }
+                
+                chatArea.appendChild(msgDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+            });
         }
         
         // 打開 RAG 信息 Modal
@@ -1111,22 +1255,22 @@
         }
         
         // 添加載入指示符
-        function addLoading() {
+        function addLoadingToArea(chatArea) {
             const msgDiv = document.createElement('div');
             msgDiv.className = 'message ai loading';
             msgDiv.innerHTML = '<span></span><span></span><span></span>';
-            msgDiv.id = 'loadingMessage';
+            msgDiv.id = 'loadingMessage-' + (chatArea === chatAreaLeft ? 'left' : 'right');
             chatArea.appendChild(msgDiv);
             chatArea.scrollTop = chatArea.scrollHeight;
         }
         
         // 移除載入指示符
-        function removeLoading() {
-            const loading = document.getElementById('loadingMessage');
+        function removeLoadingFromArea(chatArea) {
+            const loading = document.getElementById('loadingMessage-' + (chatArea === chatAreaLeft ? 'left' : 'right'));
             if (loading) loading.remove();
         }
         
-        // 發送訊息
+        // 發送訊息到兩個模型（並行）
         chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             
@@ -1137,15 +1281,15 @@
             const hasImage = imageInput.files && imageInput.files[0];
             const imageFile = hasImage ? imageInput.files[0] : null;
             
-            // 顯示用戶訊息
+            // 顯示用戶訊息（兩邊都顯示）
             if (hasImage) {
                 const reader = new FileReader();
                 reader.onload = function(event) {
-                    addMessage(message, 'user', event.target.result);
+                    addMessage(message, 'user', event.target.result, null, 'both');
                 };
                 reader.readAsDataURL(imageFile);
             } else {
-                addMessage(message, 'user');
+                addMessage(message, 'user', null, null, 'both');
             }
             
             // 清空輸入
@@ -1153,48 +1297,61 @@
             clearImage();
             sendBtn.disabled = true;
             
-            // 顯示載入指示符
-            addLoading();
+            // 顯示載入指示符（兩邊都顯示）
+            addLoadingToArea(chatAreaLeft);
+            addLoadingToArea(chatAreaRight);
             
             try {
-                // 構建表單數據
-                const formData = new FormData();
-                formData.append('session_id', sessionId);
-                formData.append('message', message);
+                // 並行發送兩個模型的請求（真正的獨立刷新）
+                const models = ['claude-3-haiku', 'nova-lite'];
                 
-                // 添加模型選擇
-                const modelSelect = document.getElementById('modelSelect');
-                if (modelSelect) {
-                    formData.append('model', modelSelect.value);
-                    console.log('使用模型:', modelSelect.value);
-                }
-                
-                // 添加圖片（使用保存的引用）
-                if (imageFile) {
-                    formData.append('image', imageFile);
-                    console.log('發送圖片:', imageFile.name);
-                }
-                
-                console.log('發送訊息:', message);
-                
-                // 發送請求
-                const response = await fetch('/api/chat', {
-                    method: 'POST',
-                    body: formData
+                // 為每個模型創建獨立的請求和處理流程
+                models.forEach(async (model) => {
+                    try {
+                        const formData = new FormData();
+                        formData.append('session_id', sessionId + '_' + model);
+                        formData.append('message', message);
+                        formData.append('model', model);
+                        
+                        if (imageFile) {
+                            formData.append('image', imageFile);
+                        }
+                        
+                        console.log(`[${model}] 開始請求...`);
+                        
+                        const response = await fetch('/api/chat', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        const data = await response.json();
+                        
+                        const chatArea = model === 'claude-3-haiku' ? chatAreaLeft : chatAreaRight;
+                        const side = model === 'claude-3-haiku' ? 'left' : 'right';
+                        
+                        if (!response.ok) {
+                            removeLoadingFromArea(chatArea);
+                            addMessage(`錯誤: ${data.error || '發生錯誤'}`, 'ai', null, null, side);
+                            console.error(`[${model}] 錯誤:`, data.error);
+                            return;
+                        }
+                        
+                        console.log(`[${model}] 收到回應，正在刷新...`);
+                        removeLoadingFromArea(chatArea);
+                        addMessage(data.response, 'ai', null, data.rag_sources, side);
+                        console.log(`[${model}] 刷新完成`);
+                    } catch (error) {
+                        const chatArea = model === 'claude-3-haiku' ? chatAreaLeft : chatAreaRight;
+                        const side = model === 'claude-3-haiku' ? 'left' : 'right';
+                        removeLoadingFromArea(chatArea);
+                        addMessage(`錯誤: ${error.message}`, 'ai', null, null, side);
+                        console.error(`[${model}] 例外錯誤:`, error);
+                    }
                 });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    throw new Error(data.error || '發生錯誤');
-                }
-                
-                console.log('回應:', data);
-                removeLoading();
-                addMessage(data.response, 'ai', null, data.rag_sources);
             } catch (error) {
-                removeLoading();
-                addMessage(`錯誤: ${error.message}`, 'ai');
+                removeLoadingFromArea(chatAreaLeft);
+                removeLoadingFromArea(chatAreaRight);
+                addMessage(`錯誤: ${error.message}`, 'ai', null, null, 'both');
                 console.error('錯誤:', error);
             } finally {
                 sendBtn.disabled = false;
@@ -1204,12 +1361,13 @@
         
         // ========== 翻譯功能 ==========
         const sourceText = document.getElementById('sourceText');
-        const targetText = document.getElementById('targetText');
+        const targetTextLeft = document.getElementById('targetTextLeft');
+        const targetTextRight = document.getElementById('targetTextRight');
         const targetLanguage = document.getElementById('targetLanguage');
         const translateBtn = document.getElementById('translateBtn');
         const translateStatus = document.getElementById('translateStatus');
         
-        // 翻譯文本
+        // 翻譯文本（兩個模型獨立刷新）
         translateBtn.addEventListener('click', async () => {
             const text = sourceText.value.trim();
             if (!text) {
@@ -1219,30 +1377,80 @@
             
             setStatus('正在翻譯...', 'loading');
             translateBtn.disabled = true;
+            targetTextLeft.value = '翻譯中...';
+            targetTextRight.value = '翻譯中...';
+            
+            let totalTerminology = 0;
+            let completedCount = 0;
+            const totalModels = 2;
             
             try {
-                const response = await fetch('/api/translate', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        text: text,
-                        source_language: 'auto',
-                        target_language: targetLanguage.value
-                    })
+                // 並行發送兩個模型的翻譯請求（獨立處理）
+                const models = ['claude-3-haiku', 'nova-lite'];
+                
+                models.forEach(async (model) => {
+                    try {
+                        console.log(`[翻譯-${model}] 開始請求...`);
+                        
+                        const response = await fetch('/api/translate', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                text: text,
+                                source_language: 'auto',
+                                target_language: targetLanguage.value,
+                                model: model
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (!response.ok) {
+                            const errorMsg = `❌ 翻譯失敗: ${data.error || '錯誤'}`;
+                            if (model === 'claude-3-haiku') {
+                                targetTextLeft.value = errorMsg;
+                            } else {
+                                targetTextRight.value = errorMsg;
+                            }
+                            console.error(`[翻譯-${model}] 錯誤:`, data.error);
+                            return;
+                        }
+                        
+                        console.log(`[翻譯-${model}] 收到翻譯結果，正在刷新...`);
+                        const translated = data.translated;
+                        totalTerminology += data.terminology_count || 0;
+                        
+                        if (model === 'claude-3-haiku') {
+                            targetTextLeft.value = translated;
+                        } else {
+                            targetTextRight.value = translated;
+                        }
+                        
+                        completedCount++;
+                        console.log(`[翻譯-${model}] 刷新完成 (${completedCount}/${totalModels})`);
+                        
+                        if (completedCount === totalModels) {
+                            setStatus(`✅ 翻譯完成 (共使用了 ${totalTerminology} 個專有名詞)`, 'success');
+                            translateBtn.disabled = false;
+                        }
+                    } catch (error) {
+                        const errorMsg = `❌ 錯誤: ${error.message}`;
+                        if (model === 'claude-3-haiku') {
+                            targetTextLeft.value = errorMsg;
+                        } else {
+                            targetTextRight.value = errorMsg;
+                        }
+                        console.error(`[翻譯-${model}] 例外錯誤:`, error);
+                        
+                        completedCount++;
+                        if (completedCount === totalModels) {
+                            translateBtn.disabled = false;
+                        }
+                    }
                 });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    throw new Error(data.error || '翻譯失敗');
-                }
-                
-                targetText.value = data.translated;
-                setStatus(`✅ 翻譯完成 (使用了 ${data.terminology_count} 個專有名詞)`, 'success');
             } catch (error) {
                 setStatus(`❌ 錯誤: ${error.message}`, 'error');
                 console.error('翻譯錯誤:', error);
-            } finally {
                 translateBtn.disabled = false;
             }
         });
@@ -1253,15 +1461,20 @@
             translateStatus.className = `translate-status ${status}`;
         }
         
-        // 複製翻譯結果
-        function copyTranslation() {
-            if (!targetText.value) {
+        // 複製兩個翻譯結果
+        function copyTranslations() {
+            const leftText = targetTextLeft.value;
+            const rightText = targetTextRight.value;
+            
+            if (!leftText && !rightText) {
                 setStatus('沒有翻譯結果可複製', 'error');
                 return;
             }
             
-            navigator.clipboard.writeText(targetText.value).then(() => {
-                setStatus('✅ 已複製到剪貼板', 'success');
+            const combined = `Claude 3 Haiku:\n${leftText}\n\nNova Lite:\n${rightText}`;
+            
+            navigator.clipboard.writeText(combined).then(() => {
+                setStatus('✅ 已複製兩個翻譯結果到剪貼板', 'success');
                 setTimeout(() => setStatus('', ''), 2000);
             }).catch(err => {
                 setStatus('複製失敗: ' + err, 'error');
@@ -1385,7 +1598,8 @@
         const detectInput = document.getElementById('detectInput');
         const detectBtn = document.getElementById('detectBtn');
         const detectStatus = document.getElementById('detectStatus');
-        const detectResults = document.getElementById('detectResults');
+        const detectResultsLeft = document.getElementById('detectResultsLeft');
+        const detectResultsRight = document.getElementById('detectResultsRight');
         
         detectBtn.addEventListener('click', async () => {
             const text = detectInput.value.trim();
@@ -1397,30 +1611,84 @@
             setDetectStatus('正在分析...', 'loading');
             detectBtn.disabled = true;
             
+            // 先顯示結果區域但帶上加載狀態
+            detectResultsLeft.style.display = 'block';
+            detectResultsRight.style.display = 'block';
+            document.getElementById('detectedLanguageLeft').textContent = '分析中...';
+            document.getElementById('toneMoodLeft').textContent = '分析中...';
+            document.getElementById('detectedLanguageRight').textContent = '分析中...';
+            document.getElementById('toneMoodRight').textContent = '分析中...';
+            
             try {
-                const response = await fetch('/api/detect', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({text: text})
+                // 並行發送兩個模型的偵測請求（獨立處理）
+                const models = ['claude-3-haiku', 'nova-lite'];
+                let completedCount = 0;
+                const totalModels = 2;
+                
+                models.forEach(async (model) => {
+                    try {
+                        console.log(`[偵測-${model}] 開始請求...`);
+                        
+                        const response = await fetch('/api/detect', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({text: text, model: model})
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (!response.ok) {
+                            const errorMsg = `❌ ${data.error || '分析失敗'}`;
+                            if (model === 'claude-3-haiku') {
+                                document.getElementById('detectedLanguageLeft').textContent = errorMsg;
+                                document.getElementById('toneMoodLeft').textContent = '';
+                            } else {
+                                document.getElementById('detectedLanguageRight').textContent = errorMsg;
+                                document.getElementById('toneMoodRight').textContent = '';
+                            }
+                            console.error(`[偵測-${model}] 錯誤:`, data.error);
+                            return;
+                        }
+                        
+                        console.log(`[偵測-${model}] 收到分析結果，正在刷新...`);
+                        
+                        if (model === 'claude-3-haiku') {
+                            document.getElementById('detectedLanguageLeft').textContent = data.detected_language || '無法檢測';
+                            document.getElementById('toneMoodLeft').textContent = data.tone_mood || '無法分析';
+                        } else {
+                            document.getElementById('detectedLanguageRight').textContent = data.detected_language || '無法檢測';
+                            document.getElementById('toneMoodRight').textContent = data.tone_mood || '無法分析';
+                        }
+                        
+                        completedCount++;
+                        console.log(`[偵測-${model}] 刷新完成 (${completedCount}/${totalModels})`);
+                        
+                        if (completedCount === totalModels) {
+                            setDetectStatus('✅ 分析完成', 'success');
+                            detectBtn.disabled = false;
+                        }
+                    } catch (error) {
+                        const errorMsg = `❌ ${error.message}`;
+                        if (model === 'claude-3-haiku') {
+                            document.getElementById('detectedLanguageLeft').textContent = errorMsg;
+                            document.getElementById('toneMoodLeft').textContent = '';
+                        } else {
+                            document.getElementById('detectedLanguageRight').textContent = errorMsg;
+                            document.getElementById('toneMoodRight').textContent = '';
+                        }
+                        console.error(`[偵測-${model}] 例外錯誤:`, error);
+                        
+                        completedCount++;
+                        if (completedCount === totalModels) {
+                            detectBtn.disabled = false;
+                        }
+                    }
                 });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    throw new Error(data.error || '分析失敗');
-                }
-                
-                // 顯示結果
-                document.getElementById('detectedLanguageDisplay').textContent = data.detected_language || '無法檢測';
-                document.getElementById('toneMoodDisplay').textContent = data.tone_mood || '無法分析';
-                detectResults.style.display = 'block';
-                
-                setDetectStatus('✅ 分析完成', 'success');
             } catch (error) {
                 setDetectStatus(`❌ 錯誤: ${error.message}`, 'error');
-                detectResults.style.display = 'none';
+                detectResultsLeft.style.display = 'none';
+                detectResultsRight.style.display = 'none';
                 console.error('分析錯誤:', error);
-            } finally {
                 detectBtn.disabled = false;
             }
         });
@@ -1434,9 +1702,41 @@
         // 清除偵測結果
         function clearDetectResults() {
             detectInput.value = '';
-            detectResults.style.display = 'none';
+            detectResultsLeft.style.display = 'none';
+            detectResultsRight.style.display = 'none';
             setDetectStatus('', '');
         }
+        
+        // ========== 快捷鍵設置 ==========
+        // Cmd+Enter 或 Ctrl+Enter 觸發當前 tab 的確認按鈕
+        document.addEventListener('keydown', (e) => {
+            // 檢查是否按下 Cmd/Ctrl + Enter
+            const isCmdEnter = (e.metaKey || e.ctrlKey) && e.key === 'Enter';
+            if (!isCmdEnter) return;
+            
+            // 防止默認行為
+            e.preventDefault();
+            
+            // 獲取當前活動 tab
+            const activeTab = localStorage.getItem('active_tab') || 'rag-tab';
+            
+            if (activeTab === 'rag-tab') {
+                // RAG tab：觸發發送按鈕
+                if (messageInput.value.trim()) {
+                    sendBtn.click();
+                }
+            } else if (activeTab === 'translate-tab') {
+                // 翻譯 tab：觸發翻譯按鈕
+                if (sourceText.value.trim()) {
+                    translateBtn.click();
+                }
+            } else if (activeTab === 'detect-tab') {
+                // 偵測 tab：觸發偵測按鈕
+                if (detectInput.value.trim()) {
+                    detectBtn.click();
+                }
+            }
+        });
         
         // 初始化
         messageInput.focus();
