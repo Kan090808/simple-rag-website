@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 from flask import Flask, render_template, request, jsonify, session
 import boto3
 from pathlib import Path
@@ -10,16 +11,34 @@ import threading
 import json
 import sys
 import importlib.util
+import traceback
 
 # 動態導入翻譯模組（處理文件名中的 - 號）
-spec = importlib.util.spec_from_file_location("translate_agent", os.path.join(os.path.dirname(__file__), "translate-agent.py"))
-translate_agent_module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(translate_agent_module)
+try:
+    spec = importlib.util.spec_from_file_location("translate_agent", os.path.join(os.path.dirname(__file__), "translate-agent.py"))
+    translate_agent_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(translate_agent_module)
 
-translate = translate_agent_module.translate
-terminology_mapper = translate_agent_module.terminology_mapper
-update_terminology = translate_agent_module.update_terminology
-get_terminology_mappings = translate_agent_module.get_terminology_mappings
+    translate = translate_agent_module.translate
+    terminology_mapper = translate_agent_module.terminology_mapper
+    update_terminology = translate_agent_module.update_terminology
+    get_terminology_mappings = translate_agent_module.get_terminology_mappings
+except Exception as e:
+    print(f"❌ 導入翻譯模組失敗: {e}")
+    traceback.print_exc()
+    raise
+
+# 動態導入檢測模組（處理文件名中的 - 號）
+try:
+    spec_detect = importlib.util.spec_from_file_location("detect_agent", os.path.join(os.path.dirname(__file__), "detect-agent.py"))
+    detect_agent_module = importlib.util.module_from_spec(spec_detect)
+    spec_detect.loader.exec_module(detect_agent_module)
+
+    detect_language_and_mood = detect_agent_module.detect_language_and_mood
+except Exception as e:
+    print(f"❌ 導入檢測模組失敗: {e}")
+    traceback.print_exc()
+    raise
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB 圖片上限
@@ -575,6 +594,32 @@ def api_translate():
     
     except Exception as e:
         print(f"翻譯 API 錯誤: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/detect', methods=['POST'])
+def api_detect():
+    """語言和心情檢測 API 端點"""
+    try:
+        data = request.get_json()
+        text = data.get('text', '').strip()
+        
+        if not text:
+            return jsonify({'error': '文本不能為空'}), 400
+        
+        print(f"[檢測] 文本: {text[:100]}...")
+        
+        # 調用檢測函數
+        result = detect_language_and_mood(text)
+        
+        return jsonify({
+            'success': True,
+            'original': text,
+            'detected_language': result['detected_language'],
+            'tone_mood': result['tone_mood']
+        })
+    
+    except Exception as e:
+        print(f"檢測 API 錯誤: {e}")
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/terminology', methods=['GET'])

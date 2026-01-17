@@ -215,6 +215,174 @@
             color: #dc3545;
         }
         
+        /* 分析結果樣式 */
+        .analysis-result {
+            margin-top: 15px;
+            padding: 12px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .analysis-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .analysis-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .analysis-label {
+            font-weight: 600;
+            color: #667eea;
+            min-width: 100px;
+        }
+        
+        .analysis-value {
+            color: #333;
+            flex: 1;
+        }
+        
+        /* 偵測語言和心情 Tab 樣式 */
+        .detect-area {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 20px;
+            gap: 15px;
+        }
+        
+        .detect-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+        }
+        
+        .detect-input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+        
+        .detect-input-section h3 {
+            font-size: 14px;
+            color: #333;
+            margin: 0;
+        }
+        
+        .detect-textarea {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: none;
+        }
+        
+        .detect-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .detect-button-area {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .detect-button {
+            flex: 1;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .detect-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+        }
+        
+        .detect-button.secondary {
+            background: #6c757d;
+            flex: 0.3;
+        }
+        
+        .detect-button.secondary:hover:not(:disabled) {
+            box-shadow: 0 10px 20px rgba(108, 117, 125, 0.2);
+        }
+        
+        .detect-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .detect-results {
+            padding: 15px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .detect-result-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .detect-result-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .detect-result-label {
+            font-weight: 600;
+            color: #667eea;
+            min-width: 110px;
+        }
+        
+        .detect-result-value {
+            color: #333;
+            flex: 1;
+        }
+        
+        .detect-status {
+            height: 30px;
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .detect-status.loading {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .detect-status.success {
+            color: #28a745;
+        }
+        
+        .detect-status.error {
+            color: #dc3545;
+        }
+            color: #333;
+            flex: 1;
+        }
+        
         /* 專有名詞 Modal */
         .terminology-modal-content {
             display: flex;
@@ -619,6 +787,7 @@
         <div class="tabs">
             <button class="tab-btn active" data-tab="rag-tab">📚 RAG 助手</button>
             <button class="tab-btn" data-tab="translate-tab">🌍 翻譯助手</button>
+            <button class="tab-btn" data-tab="detect-tab">🔍 偵測語言和心情</button>
         </div>
         
         <!-- RAG Tab 內容 -->
@@ -682,6 +851,39 @@
                 </div>
                 
                 <div id="translateStatus" class="translate-status"></div>
+            </div>
+        </div>
+        
+        <!-- 偵測語言和心情 Tab 內容 -->
+        <div id="detect-tab" class="tab-content">
+            <div class="detect-area">
+                <div class="detect-container">
+                    <!-- 輸入文本框 -->
+                    <div class="detect-input-section">
+                        <h3>輸入文本</h3>
+                        <textarea id="detectInput" class="detect-textarea" placeholder="輸入要分析的文本..."></textarea>
+                    </div>
+                    
+                    <!-- 檢測按鈕 -->
+                    <div class="detect-button-area">
+                        <button id="detectBtn" class="detect-button">🔍 檢測</button>
+                        <button id="detectClearBtn" class="detect-button secondary" onclick="clearDetectResults()">清除</button>
+                    </div>
+                    
+                    <!-- 檢測結果 -->
+                    <div id="detectResults" class="detect-results" style="display: none;">
+                        <div class="detect-result-item">
+                            <span class="detect-result-label">🗣️ 檢測語言：</span>
+                            <span id="detectedLanguageDisplay" class="detect-result-value"></span>
+                        </div>
+                        <div class="detect-result-item">
+                            <span class="detect-result-label">💭 語氣心情：</span>
+                            <span id="toneMoodDisplay" class="detect-result-value"></span>
+                        </div>
+                    </div>
+                    
+                    <div id="detectStatus" class="detect-status"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -1167,6 +1369,64 @@
                 console.error('刪除專有名詞失敗:', error);
             });
         }
+        
+        // ========== 偵測語言和心情功能 ==========
+        const detectInput = document.getElementById('detectInput');
+        const detectBtn = document.getElementById('detectBtn');
+        const detectStatus = document.getElementById('detectStatus');
+        const detectResults = document.getElementById('detectResults');
+        
+        detectBtn.addEventListener('click', async () => {
+            const text = detectInput.value.trim();
+            if (!text) {
+                setDetectStatus('請輸入要分析的文本', 'error');
+                return;
+            }
+            
+            setDetectStatus('正在分析...', 'loading');
+            detectBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/detect', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({text: text})
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || '分析失敗');
+                }
+                
+                // 顯示結果
+                document.getElementById('detectedLanguageDisplay').textContent = data.detected_language || '無法檢測';
+                document.getElementById('toneMoodDisplay').textContent = data.tone_mood || '無法分析';
+                detectResults.style.display = 'block';
+                
+                setDetectStatus('✅ 分析完成', 'success');
+            } catch (error) {
+                setDetectStatus(`❌ 錯誤: ${error.message}`, 'error');
+                detectResults.style.display = 'none';
+                console.error('分析錯誤:', error);
+            } finally {
+                detectBtn.disabled = false;
+            }
+        });
+        
+        // 設置偵測狀態信息
+        function setDetectStatus(message, status) {
+            detectStatus.textContent = message;
+            detectStatus.className = `detect-status ${status}`;
+        }
+        
+        // 清除偵測結果
+        function clearDetectResults() {
+            detectInput.value = '';
+            detectResults.style.display = 'none';
+            setDetectStatus('', '');
+        }
+        
         // 初始化
         messageInput.focus();
     </script>
