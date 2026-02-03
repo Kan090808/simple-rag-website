@@ -2,7 +2,7 @@ import { StateGraph, Annotation, START, END, getWriter } from "@langchain/langgr
 import { ConverseCommand, ConverseStreamCommand } from "@aws-sdk/client-bedrock-runtime";
 import { bedrockRuntimeClient } from "../aws";
 import { CachedS3Content } from "../cache";
-import { SYSTEM_PROMPT, S3_RAG_SOURCES } from "../constants";
+import { SYSTEM_PROMPT, S3_RAG_SOURCES, NOVA_LITE_STRICT_PROMPT } from "../constants";
 import { searchRelevantContent } from "../rag";
 
 const lastValue = <T>(defaultValue: T) => ({
@@ -58,9 +58,14 @@ const callModel = async (state: any, config?: any) => {
   };
   const modelId = modelMap[state.model] || "anthropic.claude-3-haiku-20240307-v1:0";
 
-  const system = [{ text: SYSTEM_PROMPT }];
+  const systemText = state.model === "nova-lite"
+    ? `${SYSTEM_PROMPT}\n\n${NOVA_LITE_STRICT_PROMPT}`
+    : SYSTEM_PROMPT;
+  const system = [{ text: systemText }];
   if (state.ragContext && state.ragContext.trim()) {
-    const ragText = `\n\n【開始 - Letstalk 官方知識庫】\n${state.ragContext}\n【結束 - 官方知識庫】\n\n⚠️  你 MUST 只從上方的【官方知識庫】中提取答案。如果知識庫中沒有提到的內容，你不能回答。`;
+    const ragText = state.model === "nova-lite"
+      ? `\n\n【官方知識庫 - 逐詞對照】\n${state.ragContext}\n【知識庫結束】\n\n🔴 CRITICAL: 你必須逐詞檢查上方知識庫。\n✓ 知識庫有明確提及 → 直接回覆該內容\n✗ 知識庫無相關提及 → 唯一回答：很抱歉，我無法找到相關信息。我為您轉接真人客服。\n禁止推論、綜合、補充任何知識庫外的信息。`
+      : `\n\n【開始 - Letstalk 官方知識庫】\n${state.ragContext}\n【結束 - 官方知識庫】\n\n⚠️  你 MUST 只從上方的【官方知識庫】中提取答案。如果知識庫中沒有提到的內容，你不能回答。`;
     system[0].text += ragText;
     console.log(`[RAG] ✅ 成功添加知識庫 (${state.ragContext.length} 字符)`);
   } else {
@@ -73,6 +78,7 @@ const callModel = async (state: any, config?: any) => {
   const shouldStream = Boolean(writer) || state.stream;
 
   if (shouldStream) {
+    const temperature = state.model === "nova-lite" ? 0.05 : 0.1;
     const response = await bedrockRuntimeClient.send(
       new ConverseStreamCommand({
         modelId,
@@ -80,7 +86,7 @@ const callModel = async (state: any, config?: any) => {
         system,
         inferenceConfig: {
           maxTokens: 1024,
-          temperature: 0.1
+          temperature
         }
       })
     );
@@ -96,6 +102,7 @@ const callModel = async (state: any, config?: any) => {
       }
     }
   } else {
+    const temperature = state.model === "nova-lite" ? 0.05 : 0.1;
     const response = await bedrockRuntimeClient.send(
       new ConverseCommand({
         modelId,
@@ -103,7 +110,7 @@ const callModel = async (state: any, config?: any) => {
         system,
         inferenceConfig: {
           maxTokens: 1024,
-          temperature: 0.1
+          temperature
         }
       })
     );
