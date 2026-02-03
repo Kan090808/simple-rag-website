@@ -1,9 +1,9 @@
 import { StateGraph, Annotation, START, END, getWriter } from "@langchain/langgraph";
 import { ConverseCommand, ConverseStreamCommand } from "@aws-sdk/client-bedrock-runtime";
-import { bedrockRuntimeClient } from "../aws";
-import { CachedS3Content } from "../cache";
-import { SYSTEM_PROMPT, S3_RAG_SOURCES, NOVA_LITE_STRICT_PROMPT } from "../constants";
-import { searchRelevantContent } from "../rag";
+import { bedrockRuntimeClient } from "../../core/aws";
+import { CachedS3Content } from "../../core/cache";
+import { SYSTEM_PROMPT, S3_RAG_SOURCES, NOVA_LITE_STRICT_PROMPT } from "../../core/constants";
+import { searchRelevantContent } from "../rag/rag";
 
 const lastValue = <T>(defaultValue: T) => ({
   reducer: (_left: T, right: T) => right,

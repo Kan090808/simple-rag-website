@@ -1,5 +1,5 @@
 import { StateGraph, Annotation, START, END } from "@langchain/langgraph";
-import { HEALTH_OPTIMIZATIONS } from "../constants";
+import { HEALTH_OPTIMIZATIONS } from "../../core/constants";
 
 const lastValue = <T>(defaultValue: T) => ({
   reducer: (_left: T, right: T) => right,

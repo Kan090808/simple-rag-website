@@ -1,8 +1,8 @@
 import { ConverseCommand, ConverseStreamCommand } from "@aws-sdk/client-bedrock-runtime";
-import { bedrockRuntimeClient } from "./aws";
-import { CachedS3Content } from "./cache";
-import { SYSTEM_PROMPT, S3_RAG_SOURCES } from "./constants";
-import { searchRelevantContent, RagSourceWithContent } from "./rag";
+import { bedrockRuntimeClient } from "../../core/aws";
+import { CachedS3Content } from "../../core/cache";
+import { SYSTEM_PROMPT, S3_RAG_SOURCES } from "../../core/constants";
+import { searchRelevantContent, RagSourceWithContent } from "../rag/rag";
 
 export interface ChatResult {
   aiResponse: string;

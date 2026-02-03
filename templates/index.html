@@ -379,7 +379,196 @@
         .detect-status.error {
             color: #dc3545;
         }
-        
+
+        /* Process 統一處理樣式 */
+        .process-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .process-input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 0;
+        }
+
+        .process-textarea {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .process-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .process-controls {
+            display: flex;
+            gap: 15px;
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            color: #333;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .control-group input[type="checkbox"] {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+
+        .control-group select {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        /* Process 對比布局 */
+        .process-compare-container {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .process-result-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .process-result-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .process-results {
+            padding: 15px;
+            background: white;
+            border: none;
+            border-radius: 0;
+            margin: 0;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .process-result-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .process-result-item h4 {
+            margin: 0;
+            color: #667eea;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .result-text {
+            margin: 0;
+            color: #333;
+            font-size: 13px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .process-button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .process-button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .process-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .process-button.secondary {
+            background: #6c757d;
+        }
+
+        .process-button.secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .process-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .process-status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 4px;
+            min-height: 24px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .process-status.loading {
+            color: #0066cc;
+            animation: pulse 1.5s infinite;
+        }
+
+        .process-status.success {
+            color: #28a745;
+        }
+
+        .process-status.error {
+            color: #dc3545;
+        }
+
         /* ===== 新增：模型對比布局 ===== */
         
         /* RAG 對比布局 */
@@ -889,8 +1078,7 @@
         <!-- Tab 標籤 -->
         <div class="tabs">
             <button class="tab-btn active" data-tab="rag-tab">📚 RAG 助手</button>
-            <button class="tab-btn" data-tab="translate-tab">🌍 翻譯助手</button>
-            <button class="tab-btn" data-tab="detect-tab">🔍 偵測語言和心情</button>
+            <button class="tab-btn" data-tab="process-tab">⚙️ 翻譯 & 偵測</button>
         </div>
         
         <!-- RAG Tab 內容 -->
@@ -925,112 +1113,96 @@
                 </form>
             </div>
         </div>
-        
-        <!-- 翻譯 Tab 內容 -->
-        <div id="translate-tab" class="tab-content">
-            <div class="translate-area">
+
+        <!-- Process Tab 內容 -->
+        <div id="process-tab" class="tab-content">
+            <div class="process-area">
                 <!-- 上：原文輸入 -->
-                <div class="translate-input-section">
+                <div class="process-input-section">
                     <div class="section-header">
                         <h3>原文</h3>
-                        <span style="font-size: 12px; color: #999;">(自動偵測)</span>
                     </div>
-                    <textarea id="sourceText" class="translate-textarea" placeholder="輸入要翻譯的文本..."></textarea>
+                    <textarea id="processText" class="process-textarea" placeholder="輸入要翻譯或檢測的文本..."></textarea>
                     
-                    <div class="section-header">
-                        <h3>目標語言</h3>
-                    </div>
-                    <select id="targetLanguage" class="language-select">
-                        <option value="繁體中文">繁體中文</option>
-                        <option value="簡體中文">簡體中文</option>
-                        <option value="English">英文</option>
-                        <option value="日文">日文</option>
-                        <option value="韓文">韓文</option>
-                        <option value="法文">法文</option>
-                        <option value="德文">德文</option>
-                        <option value="西班牙文">西班牙文</option>
-                    </select>
-                </div>
-                
-                <!-- 下：兩個模型的翻譯結果對比 -->
-                <div class="translate-compare-container">
-                    <!-- 左：Claude 3 Haiku 翻譯 -->
-                    <div class="translate-section">
-                        <div class="section-header">
-                            <h3>📘 Claude 3 Haiku</h3>
+                    <!-- 選項區域 -->
+                    <div class="process-controls">
+                        <div class="control-group">
+                            <label>
+                                <input type="checkbox" id="processNeedTranslate" checked>
+                                翻譯
+                            </label>
+                            <select id="processTargetLang" style="display: none;">
+                                <option value="zh-TW" selected>繁體中文</option>
+                                <option value="en">英文</option>
+                                <option value="zh-CN">簡體中文</option>
+                                <option value="ja">日文</option>
+                                <option value="ko">韓文</option>
+                            </select>
                         </div>
-                        <textarea id="targetTextLeft" class="translate-textarea" placeholder="Claude 3 Haiku 翻譯結果..." readonly></textarea>
-                    </div>
-                    
-                    <!-- 右：Nova Lite 翻譯 -->
-                    <div class="translate-section">
-                        <div class="section-header">
-                            <h3>🚀 Nova Lite</h3>
+                        <div class="control-group">
+                            <label>
+                                <input type="checkbox" id="processNeedDetect" checked>
+                                檢測語言和語氣
+                            </label>
                         </div>
-                        <textarea id="targetTextRight" class="translate-textarea" placeholder="Nova Lite 翻譯結果..." readonly></textarea>
                     </div>
                 </div>
-                
-                <!-- 翻譯按鈕和專有名詞管理 -->
-                <div class="translate-controls">
-                    <button id="translateBtn" class="translate-button">🌍 翻譯</button>
-                    <button id="copyBtn" class="translate-button secondary" onclick="copyTranslations()">📋 複製兩個</button>
-                    <button id="terminologyBtn" class="translate-button secondary" onclick="openTerminologyModal()">📚 管理專有名詞</button>
-                </div>
-                
-                <div id="translateStatus" class="translate-status"></div>
-            </div>
-        </div>
-        
-        <!-- 偵測語言和心情 Tab 內容 -->
-        <div id="detect-tab" class="tab-content">
-            <div class="detect-area">
-                <!-- 上：輸入文本框 -->
-                <div class="detect-input-section">
-                    <h3>輸入文本</h3>
-                    <textarea id="detectInput" class="detect-textarea" placeholder="輸入要分析的文本..."></textarea>
-                    
-                    <!-- 檢測按鈕 -->
-                    <div class="detect-button-area">
-                        <button id="detectBtn" class="detect-button">🔍 檢測</button>
-                        <button id="detectClearBtn" class="detect-button secondary" onclick="clearDetectResults()">清除</button>
-                    </div>
-                </div>
-                
-                <!-- 下：兩個模型的檢測結果對比 -->
-                <div class="detect-compare-container">
+
+                <!-- 下：兩個模型的結果對比 -->
+                <div class="process-compare-container">
                     <!-- 左：Claude 3 Haiku 結果 -->
-                    <div class="detect-result-section">
-                        <div class="detect-result-header">📘 Claude 3 Haiku</div>
-                        <div id="detectResultsLeft" class="detect-results" style="display: none;">
-                            <div class="detect-result-item">
-                                <span class="detect-result-label">🗣️ 檢測語言：</span>
-                                <span id="detectedLanguageLeft" class="detect-result-value"></span>
+                    <div class="process-result-section">
+                        <div class="process-result-header">📘 Claude 3 Haiku</div>
+                        <div class="process-results" id="processResultsLeft" style="display: none;">
+                            <div class="process-result-item">
+                                <h4>翻譯結果</h4>
+                                <p id="processTranslatedLeft" class="result-text"></p>
                             </div>
-                            <div class="detect-result-item">
-                                <span class="detect-result-label">💭 語氣心情：</span>
-                                <span id="toneMoodLeft" class="detect-result-value"></span>
+                            <div class="process-result-item">
+                                <h4>語言檢測</h4>
+                                <p id="processLanguagesLeft" class="result-text"></p>
+                            </div>
+                            <div class="process-result-item">
+                                <h4>語氣心情</h4>
+                                <p id="processToneMoodLeft" class="result-text"></p>
+                            </div>
+                            <div style="font-size: 12px; color: #666; margin-top: 8px;">
+                                ⏱️ <span id="processElapsedLeft">0ms</span>
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- 右：Nova Lite 結果 -->
-                    <div class="detect-result-section">
-                        <div class="detect-result-header">🚀 Nova Lite</div>
-                        <div id="detectResultsRight" class="detect-results" style="display: none;">
-                            <div class="detect-result-item">
-                                <span class="detect-result-label">🗣️ 檢測語言：</span>
-                                <span id="detectedLanguageRight" class="detect-result-value"></span>
+                    <div class="process-result-section">
+                        <div class="process-result-header">🚀 Nova Lite</div>
+                        <div class="process-results" id="processResultsRight" style="display: none;">
+                            <div class="process-result-item">
+                                <h4>翻譯結果</h4>
+                                <p id="processTranslatedRight" class="result-text"></p>
                             </div>
-                            <div class="detect-result-item">
-                                <span class="detect-result-label">💭 語氣心情：</span>
-                                <span id="toneMoodRight" class="detect-result-value"></span>
+                            <div class="process-result-item">
+                                <h4>語言檢測</h4>
+                                <p id="processLanguagesRight" class="result-text"></p>
+                            </div>
+                            <div class="process-result-item">
+                                <h4>語氣心情</h4>
+                                <p id="processToneMoodRight" class="result-text"></p>
+                            </div>
+                            <div style="font-size: 12px; color: #666; margin-top: 8px;">
+                                ⏱️ <span id="processElapsedRight">0ms</span>
                             </div>
                         </div>
                     </div>
                 </div>
-                
-                <div id="detectStatus" class="detect-status"></div>
+
+                <!-- 按鈕區域 -->
+                <div class="process-button-group">
+                    <button id="processBtn" class="process-button" onclick="handleProcess()">▶️ 處理</button>
+                    <button class="process-button secondary" onclick="clearProcessResults()">清除</button>
+                    <button class="process-button secondary" onclick="openTerminologyModal()">📚 管理專有名詞</button>
+                </div>
+
+                <div id="processStatus" class="process-status"></div>
             </div>
         </div>
     </div>
@@ -1124,18 +1296,38 @@
         }
         console.log('Session ID:', sessionId);
         
+        // messageInput 的 Cmd+Enter 快捷鍵
+        if (messageInput) {
+            messageInput.addEventListener('keydown', (e) => {
+                const isCmdEnter = (e.metaKey || e.ctrlKey) && e.key === 'Enter';
+                if (isCmdEnter) {
+                    console.log('[快捷鍵] messageInput 中按下 Cmd/Ctrl+Enter');
+                    e.preventDefault();
+                    if (messageInput.value.trim() && sendBtn) {
+                        sendBtn.click();
+                    }
+                }
+            });
+        } else {
+            console.warn('[初始化] 找不到 messageInput');
+        }
+        
         // 圖片預覽
-        imageInput.addEventListener('change', function(e) {
-            if (e.target.files && e.target.files[0]) {
-                const file = e.target.files[0];
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    imagePreview.src = event.target.result;
-                    previewContainer.style.display = 'flex';
-                };
-                reader.readAsDataURL(file);
-            }
-        });
+        if (imageInput) {
+            imageInput.addEventListener('change', function(e) {
+                if (e.target.files && e.target.files[0]) {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        if (imagePreview) imagePreview.src = event.target.result;
+                        if (previewContainer) previewContainer.style.display = 'flex';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        } else {
+            console.warn('[初始化] 找不到 imageInput');
+        }
         
         function clearImage() {
             imageInput.value = '';
@@ -1286,7 +1478,8 @@
         }
         
         // 發送訊息到兩個模型（並行）
-        chatForm.addEventListener('submit', async (e) => {
+        if (chatForm) {
+            chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const message = messageInput.value.trim();
@@ -1372,131 +1565,9 @@
                 sendBtn.disabled = false;
                 messageInput.focus();
             }
-        });
-        
-        // ========== 翻譯功能 ==========
-        const sourceText = document.getElementById('sourceText');
-        const targetTextLeft = document.getElementById('targetTextLeft');
-        const targetTextRight = document.getElementById('targetTextRight');
-        const targetLanguage = document.getElementById('targetLanguage');
-        const translateBtn = document.getElementById('translateBtn');
-        const translateStatus = document.getElementById('translateStatus');
-        
-        // 翻譯文本（兩個模型獨立刷新）
-        translateBtn.addEventListener('click', async () => {
-            const text = sourceText.value.trim();
-            if (!text) {
-                setStatus('請輸入要翻譯的文本', 'error');
-                return;
-            }
-            
-            setStatus('正在翻譯...', 'loading');
-            translateBtn.disabled = true;
-            targetTextLeft.value = '翻譯中...';
-            targetTextRight.value = '翻譯中...';
-            
-            let totalTerminology = 0;
-            let completedCount = 0;
-            const totalModels = 2;
-            
-            try {
-                // 並行發送兩個模型的翻譯請求（獨立處理）
-                const models = ['claude-3-haiku', 'nova-lite'];
-                
-                models.forEach(async (model) => {
-                    try {
-                        console.log(`[翻譯-${model}] 開始請求...`);
-                        
-                        const response = await fetch('/api/translate', {
-                            method: 'POST',
-                            headers: {'Content-Type': 'application/json'},
-                            body: JSON.stringify({
-                                text: text,
-                                source_language: 'auto',
-                                target_language: targetLanguage.value,
-                                model: model
-                            })
-                        });
-                        
-                        const data = await response.json();
-                        
-                        if (!response.ok) {
-                            const errorMsg = `❌ 翻譯失敗: ${data.error || '錯誤'}`;
-                            if (model === 'claude-3-haiku') {
-                                targetTextLeft.value = errorMsg;
-                            } else {
-                                targetTextRight.value = errorMsg;
-                            }
-                            console.error(`[翻譯-${model}] 錯誤:`, data.error);
-                            return;
-                        }
-                        
-                        console.log(`[翻譯-${model}] 收到翻譯結果，正在刷新...`);
-                        const translated = data.translated;
-                        totalTerminology += data.terminology_count || 0;
-                        
-                        // 格式化输出：翻譯 + 耗時
-                        const translatedWithTime = `${translated}\n⏱️ 耗時: ${(data.elapsed_ms / 1000).toFixed(2)}s`;
-                        
-                        if (model === 'claude-3-haiku') {
-                            targetTextLeft.value = translatedWithTime;
-                        } else {
-                            targetTextRight.value = translatedWithTime;
-                        }
-                        
-                        completedCount++;
-                        console.log(`[翻譯-${model}] 刷新完成 (${completedCount}/${totalModels})`);
-                        
-                        if (completedCount === totalModels) {
-                            setStatus(`✅ 翻譯完成 (共使用了 ${totalTerminology} 個專有名詞)`, 'success');
-                            translateBtn.disabled = false;
-                        }
-                    } catch (error) {
-                        const errorMsg = `❌ 錯誤: ${error.message}`;
-                        if (model === 'claude-3-haiku') {
-                            targetTextLeft.value = errorMsg;
-                        } else {
-                            targetTextRight.value = errorMsg;
-                        }
-                        console.error(`[翻譯-${model}] 例外錯誤:`, error);
-                        
-                        completedCount++;
-                        if (completedCount === totalModels) {
-                            translateBtn.disabled = false;
-                        }
-                    }
-                });
-            } catch (error) {
-                setStatus(`❌ 錯誤: ${error.message}`, 'error');
-                console.error('翻譯錯誤:', error);
-                translateBtn.disabled = false;
-            }
-        });
-        
-        // 設置狀態信息
-        function setStatus(message, status) {
-            translateStatus.textContent = message;
-            translateStatus.className = `translate-status ${status}`;
-        }
-        
-        // 複製兩個翻譯結果
-        function copyTranslations() {
-            const leftText = targetTextLeft.value;
-            const rightText = targetTextRight.value;
-            
-            if (!leftText && !rightText) {
-                setStatus('沒有翻譯結果可複製', 'error');
-                return;
-            }
-            
-            const combined = `Claude 3 Haiku:\n${leftText}\n\nNova Lite:\n${rightText}`;
-            
-            navigator.clipboard.writeText(combined).then(() => {
-                setStatus('✅ 已複製兩個翻譯結果到剪貼板', 'success');
-                setTimeout(() => setStatus('', ''), 2000);
-            }).catch(err => {
-                setStatus('複製失敗: ' + err, 'error');
             });
+        } else {
+            console.warn('[初始化] 找不到 chatForm');
         }
         
         // ========== 專有名詞管理 ==========
@@ -1618,8 +1689,10 @@
         const detectStatus = document.getElementById('detectStatus');
         const detectResultsLeft = document.getElementById('detectResultsLeft');
         const detectResultsRight = document.getElementById('detectResultsRight');
+        const hasDetectUI = !!(detectInput && detectBtn && detectStatus && detectResultsLeft && detectResultsRight);
         
-        detectBtn.addEventListener('click', async () => {
+        if (hasDetectUI) {
+            detectBtn.addEventListener('click', async () => {
             const text = detectInput.value.trim();
             if (!text) {
                 setDetectStatus('請輸入要分析的文本', 'error');
@@ -1673,11 +1746,19 @@
                         // 添加耗時信息
                         const timeInfo = `⏱️ ${(data.elapsed_ms / 1000).toFixed(2)}s`;
                         
+                        // 格式化語言及其百分比
+                        let languageText = '無法檢測';
+                        if (data.detected_languages && Array.isArray(data.detected_languages) && data.detected_languages.length > 0) {
+                            languageText = data.detected_languages
+                                .map(lang => `${lang.language}(${lang.percentage}%)`)
+                                .join(', ');
+                        }
+                        
                         if (model === 'claude-3-haiku') {
-                            document.getElementById('detectedLanguageLeft').textContent = data.detected_language || '無法檢測';
+                            document.getElementById('detectedLanguageLeft').textContent = languageText;
                             document.getElementById('toneMoodLeft').textContent = `${data.tone_mood || '無法分析'} ${timeInfo}`;
                         } else {
-                            document.getElementById('detectedLanguageRight').textContent = data.detected_language || '無法檢測';
+                            document.getElementById('detectedLanguageRight').textContent = languageText;
                             document.getElementById('toneMoodRight').textContent = `${data.tone_mood || '無法分析'} ${timeInfo}`;
                         }
                         
@@ -1712,16 +1793,19 @@
                 console.error('分析錯誤:', error);
                 detectBtn.disabled = false;
             }
-        });
+            });
+        }
         
         // 設置偵測狀態信息
         function setDetectStatus(message, status) {
+            if (!detectStatus) return;
             detectStatus.textContent = message;
             detectStatus.className = `detect-status ${status}`;
         }
         
         // 清除偵測結果
         function clearDetectResults() {
+            if (!detectInput || !detectResultsLeft || !detectResultsRight) return;
             detectInput.value = '';
             detectResultsLeft.style.display = 'none';
             detectResultsRight.style.display = 'none';
@@ -1741,14 +1825,13 @@
                 keyValue = e.code.replace('Digit', '');
             }
             
-            const isCmdNumber = (e.metaKey || e.ctrlKey) && (keyValue === '1' || keyValue === '2' || keyValue === '3');
+            const isCmdNumber = (e.metaKey || e.ctrlKey) && (keyValue === '1' || keyValue === '2');
             if (isCmdNumber) {
                 console.log(`[快捷鍵] 检测到 Cmd/Ctrl+${keyValue}`);
                 e.preventDefault();
                 const tabMap = {
                     '1': 'rag-tab',
-                    '2': 'translate-tab',
-                    '3': 'detect-tab'
+                    '2': 'process-tab'
                 };
                 const targetTab = tabMap[keyValue];
                 console.log(`[快捷鍵] 切換到 tab: ${targetTab}`);
@@ -1770,29 +1853,208 @@
             // 防止默認行為
             e.preventDefault();
             
-            // 獲取當前活動 tab
-            const activeTab = localStorage.getItem('active_tab') || 'rag-tab';
+            console.log('[快捷鍵] 檢測到 Cmd/Ctrl+Enter');
             
-            if (activeTab === 'rag-tab') {
-                // RAG tab：觸發發送按鈕
+            // 檢查焦點元素
+            const activeElement = document.activeElement;
+            console.log(`[快捷鍵] 當前焦點元素:`, activeElement?.tagName, activeElement?.id);
+            
+            // 如果焦點在 messageInput 上，處理發送
+            if (activeElement && activeElement.id === 'messageInput') {
+                console.log('[快捷鍵] messageInput 中按下 Cmd/Ctrl+Enter');
                 if (messageInput.value.trim()) {
+                    console.log('[快捷鍵] 觸發發送按鈕');
                     sendBtn.click();
                 }
-            } else if (activeTab === 'translate-tab') {
-                // 翻譯 tab：觸發翻譯按鈕
-                if (sourceText.value.trim()) {
-                    translateBtn.click();
+                return;
+            }
+            
+            // 如果焦點在 processText 上，處理翻譯/檢測
+            if (activeElement && activeElement.id === 'processText') {
+                console.log('[快捷鍵] processText 中按下 Cmd/Ctrl+Enter');
+                const processText = document.getElementById('processText');
+                if (processText && processText.value.trim()) {
+                    console.log('[快捷鍵] 調用 handleProcess()');
+                    handleProcess();
+                } else {
+                    console.log('[快捷鍵] processText 為空，不執行');
                 }
-            } else if (activeTab === 'detect-tab') {
-                // 偵測 tab：觸發偵測按鈕
-                if (detectInput.value.trim()) {
-                    detectBtn.click();
+                return;
+            }
+            
+            // 如果焦點不在特定輸入框，根據當前 tab 觸發對應按鈕
+            const activeTab = localStorage.getItem('active_tab') || 'rag-tab';
+            console.log(`[快捷鍵] 焦點不在輸入框，當前 tab: ${activeTab}`);
+            
+            if (activeTab === 'rag-tab') {
+                console.log('[快捷鍵] 在 RAG tab 中');
+                if (messageInput.value.trim()) {
+                    console.log('[快捷鍵] 觸發發送按鈕');
+                    sendBtn.click();
+                }
+            } else if (activeTab === 'process-tab') {
+                console.log('[快捷鍵] 在 process tab 中');
+                const processTextElem = document.getElementById('processText');
+                if (processTextElem && processTextElem.value.trim()) {
+                    console.log('[快捷鍵] 調用 handleProcess()');
+                    handleProcess();
+                } else {
+                    console.log('[快捷鍵] processText 不存在或為空');
                 }
             }
         });
+
+        // ========== Process 統一處理功能 ==========
+        async function handleProcess() {
+            const text = document.getElementById('processText').value.trim();
+            const needTranslate = document.getElementById('processNeedTranslate').checked;
+            const needDetect = document.getElementById('processNeedDetect').checked;
+            const targetLanguage = document.getElementById('processTargetLang').value;
+
+            if (!text) {
+                setProcessStatus('❌ 請輸入文本', 'error');
+                return;
+            }
+
+            if (!needTranslate && !needDetect) {
+                setProcessStatus('❌ 至少需要選擇翻譯或檢測', 'error');
+                return;
+            }
+
+            const processBtn = document.getElementById('processBtn');
+            const models = ['claude-3-haiku', 'nova-lite'];
+            let completedCount = 0;
+            const totalModels = 2;
+
+            processBtn.disabled = true;
+            setProcessStatus('⏳ 正在處理...', 'loading');
+            document.getElementById('processResultsLeft').style.display = 'none';
+            document.getElementById('processResultsRight').style.display = 'none';
+
+            try {
+                models.forEach(async (model) => {
+                    try {
+                        console.log(`[處理-${model}] 開始請求...`);
+
+                        const startTime = Date.now();
+                        const response = await fetch('/api/process', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                text,
+                                model,
+                                need_translate: needTranslate,
+                                source_language: 'auto',
+                                target_language: targetLanguage,
+                                need_detect: needDetect
+                            })
+                        });
+
+                        const data = await response.json();
+                        const elapsed = Date.now() - startTime;
+
+                        if (!response.ok) {
+                            const errorMsg = `❌ ${data.error || '處理失敗'}`;
+                            const resultId = model === 'claude-3-haiku' ? 'Left' : 'Right';
+                            document.getElementById(`processResults${resultId}`).innerHTML = 
+                                `<div style="color: #dc3545; padding: 10px; text-align: center;">${errorMsg}</div>`;
+                            document.getElementById(`processResults${resultId}`).style.display = 'block';
+                            console.error(`[處理-${model}] 錯誤:`, data.error);
+                        } else {
+                            console.log(`[處理-${model}] 收到結果，正在顯示...`);
+
+                            const resultId = model === 'claude-3-haiku' ? 'Left' : 'Right';
+                            const resultDiv = document.getElementById(`processResults${resultId}`);
+                            let resultHTML = '';
+
+                            // 翻譯結果
+                            if (needTranslate && data.translated_text) {
+                                resultHTML += `
+                                    <div class="process-result-item">
+                                        <h4>翻譯結果</h4>
+                                        <p class="result-text">${escapeHtml(data.translated_text)}</p>
+                                    </div>
+                                `;
+                            }
+
+                            // 語言檢測
+                            if (needDetect && data.detected_languages && data.detected_languages.length > 0) {
+                                const languageText = data.detected_languages
+                                    .map(lang => `${lang.language}(${lang.percentage}%)`)
+                                    .join(', ');
+                                resultHTML += `
+                                    <div class="process-result-item">
+                                        <h4>語言檢測</h4>
+                                        <p class="result-text">${escapeHtml(languageText)}</p>
+                                    </div>
+                                `;
+                            }
+
+                            // 語氣心情
+                            if (needDetect && data.tone_mood) {
+                                resultHTML += `
+                                    <div class="process-result-item">
+                                        <h4>語氣心情</h4>
+                                        <p class="result-text">${escapeHtml(data.tone_mood)}</p>
+                                    </div>
+                                `;
+                            }
+
+                            resultHTML += `<div style="font-size: 12px; color: #666; margin-top: 8px;">⏱️ ${elapsed}ms</div>`;
+
+                            resultDiv.innerHTML = resultHTML;
+                            resultDiv.style.display = 'block';
+                        }
+
+                        completedCount++;
+                        if (completedCount === totalModels) {
+                            setProcessStatus('✅ 處理完成', 'success');
+                            processBtn.disabled = false;
+                        }
+                    } catch (error) {
+                        console.error(`[處理-${model}] 異常:`, error);
+                        const resultId = model === 'claude-3-haiku' ? 'Left' : 'Right';
+                        document.getElementById(`processResults${resultId}`).innerHTML = 
+                            `<div style="color: #dc3545; padding: 10px; text-align: center;">❌ ${error.message}</div>`;
+                        document.getElementById(`processResults${resultId}`).style.display = 'block';
+                        
+                        completedCount++;
+                        if (completedCount === totalModels) {
+                            setProcessStatus('⚠️ 部分處理失敗', 'error');
+                            processBtn.disabled = false;
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('[處理] 異常:', error);
+                setProcessStatus(`❌ ${error.message}`, 'error');
+                processBtn.disabled = false;
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function setProcessStatus(message, status) {
+            const processStatus = document.getElementById('processStatus');
+            processStatus.textContent = message;
+            processStatus.className = `process-status ${status}`;
+        }
+
+        function clearProcessResults() {
+            document.getElementById('processText').value = '';
+            document.getElementById('processResultsLeft').style.display = 'none';
+            document.getElementById('processResultsRight').style.display = 'none';
+            document.getElementById('processStatus').textContent = '';
+            document.getElementById('processText').focus();
+        }
         
+        // 延遲設置 processText 快捷鍵，確保元素已加載
         // 初始化
-        messageInput.focus();
+        if (messageInput) messageInput.focus();
     </script>
 </body>
 </html>

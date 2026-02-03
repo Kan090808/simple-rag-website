@@ -14,7 +14,7 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import path from "path";
 import type { Request, Response } from "express";
-import { GraphService } from "./services/graph.service";
+import { GraphService } from "../services/graph.service";
 
 @Controller()
 export class AppController {
@@ -233,7 +233,7 @@ export class AppController {
     return {
       success: true,
       original: text,
-      detected_language: result.detectedLanguage,
+      detected_languages: result.detectedLanguages,
       tone_mood: result.toneMood,
       model,
       elapsed_ms: Math.round(elapsed * 1000)
@@ -295,6 +295,48 @@ export class AppController {
     await this.graphService.clearHistory(sessionId);
     console.log(`[${sessionId}] 對話歷史已清除`);
     return { success: true };
+  }
+
+  @Post("api/process")
+  async process(@Body() body: any) {
+    const text = (body?.text || "").trim();
+    const model = (body?.model || "claude-3-haiku").trim();
+    const needTranslate = body?.need_translate || false;
+    const sourceLanguage = (body?.source_language || "auto").trim();
+    const targetLanguage = (body?.target_language || "zh-TW").trim();
+    const needDetect = body?.need_detect || false;
+
+    if (!text) {
+      return { error: "文本不能為空" };
+    }
+
+    if (!needTranslate && !needDetect) {
+      return { error: "至少需要選擇翻譯或檢測" };
+    }
+
+    console.log(`[處理] ${model}: 翻譯=${needTranslate}, 檢測=${needDetect}, 文本: ${text.slice(0, 100)}...`);
+
+    const startTime = Date.now();
+    const result = await this.graphService.process({
+      text,
+      model,
+      needTranslate,
+      sourceLanguage,
+      targetLanguage,
+      needDetect
+    });
+    const elapsed = (Date.now() - startTime) / 1000;
+
+    return {
+      success: true,
+      original: text,
+      translated_text: result.translatedText,
+      terminology_count: result.terminologyCount,
+      detected_languages: result.detectedLanguages,
+      tone_mood: result.toneMood,
+      model,
+      elapsed_ms: Math.round(elapsed * 1000)
+    };
   }
 
   @Get("api/health")

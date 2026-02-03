@@ -1,8 +1,8 @@
 import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { RetrieveCommand } from "@aws-sdk/client-bedrock-agent-runtime";
-import { CachedS3Content } from "./cache";
-import { RAG_CONCURRENCY, RAG_EXCERPT_MAX_LENGTH, RAG_MAX_CONTEXT_LENGTH } from "./constants";
-import { bedrockAgentClient, s3Client } from "./aws";
+import { CachedS3Content } from "../../core/cache";
+import { RAG_CONCURRENCY, RAG_EXCERPT_MAX_LENGTH, RAG_MAX_CONTEXT_LENGTH } from "../../core/constants";
+import { bedrockAgentClient, s3Client } from "../../core/aws";
 
 export interface S3RagSource {
   bucket: string;

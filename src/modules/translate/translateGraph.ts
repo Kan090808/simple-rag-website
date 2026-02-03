@@ -1,5 +1,5 @@
 import { StateGraph, Annotation, START, END } from "@langchain/langgraph";
-import { translate, terminologyMapper } from "../translate";
+import { translate, terminologyMapper } from "./translate";
 
 const lastValue = <T>(defaultValue: T) => ({
   reducer: (_left: T, right: T) => right,

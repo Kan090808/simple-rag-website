@@ -1,5 +1,5 @@
 import { StateGraph, Annotation, START, END } from "@langchain/langgraph";
-import { detectLanguageAndMood } from "../detect";
+import { detectLanguageAndMood, DetectedLanguage } from "./detect";
 
 const lastValue = <T>(defaultValue: T) => ({
   reducer: (_left: T, right: T) => right,
@@ -9,14 +9,14 @@ const lastValue = <T>(defaultValue: T) => ({
 export const DetectState = Annotation.Root({
   text: Annotation<string>(lastValue("")),
   model: Annotation<string>(lastValue("claude-3-haiku")),
-  detectedLanguage: Annotation<string>(lastValue("")),
+  detectedLanguages: Annotation<DetectedLanguage[]>(lastValue([])),
   toneMood: Annotation<string>(lastValue(""))
 });
 
 const detectNode = async (state: any) => {
   const result = await detectLanguageAndMood(state.text, state.model);
   return {
-    detectedLanguage: result.detected_language,
+    detectedLanguages: result.detected_languages,
     toneMood: result.tone_mood
   };
 };

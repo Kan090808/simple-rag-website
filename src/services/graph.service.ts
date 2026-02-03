@@ -1,12 +1,14 @@
 import { Injectable } from "@nestjs/common";
-import { CachedS3Content } from "../cache";
-import { createChatGraph } from "../graphs/chatGraph";
-import { createTranslateGraph } from "../graphs/translateGraph";
-import { createDetectGraph } from "../graphs/detectGraph";
-import { createTerminologyGraph } from "../graphs/terminologyGraph";
-import { createClearGraph } from "../graphs/clearGraph";
-import { createHealthGraph } from "../graphs/healthGraph";
-import { HISTORY_MAX_MESSAGES, HISTORY_TTL_MS } from "../constants";
+import { CachedS3Content } from "../core/cache";
+import { createChatGraph } from "../modules/chat/chatGraph";
+import { createTranslateGraph } from "../modules/translate/translateGraph";
+import { createDetectGraph } from "../modules/detect/detectGraph";
+import { createProcessGraph } from "../modules/process/processGraph";
+import { createTerminologyGraph } from "../modules/translate/terminologyGraph";
+import { createClearGraph } from "../clearGraph";
+import { createHealthGraph } from "../modules/health/healthGraph";
+import { DetectedLanguage } from "../modules/detect/detect";
+import { HISTORY_MAX_MESSAGES, HISTORY_TTL_MS } from "../core/constants";
 
 @Injectable()
 export class GraphService {
@@ -15,6 +17,7 @@ export class GraphService {
   private readonly chatGraph = createChatGraph(this.s3Cache);
   private readonly translateGraph = createTranslateGraph();
   private readonly detectGraph = createDetectGraph();
+  private readonly processGraph = createProcessGraph();
   private readonly terminologyGraph = createTerminologyGraph();
   private readonly clearGraph = createClearGraph(this.conversationHistory);
   private readonly healthGraph = createHealthGraph();
@@ -182,14 +185,14 @@ export class GraphService {
     };
   }
 
-  async detect(params: { text: string; model: string }): Promise<{ detectedLanguage: string; toneMood: string }> {
+  async detect(params: { text: string; model: string }): Promise<{ detectedLanguages: DetectedLanguage[]; toneMood: string }> {
     const result = await this.detectGraph.invoke({
       text: params.text,
       model: params.model
     });
 
     return {
-      detectedLanguage: result.detectedLanguage || "",
+      detectedLanguages: result.detectedLanguages || [],
       toneMood: result.toneMood || ""
     };
   }
@@ -208,4 +211,44 @@ export class GraphService {
     const result = await this.terminologyGraph.invoke({ action: "delete", original });
     return { message: result.message || "", mappings: result.mappings || {} };
   }
+
+  /**
+   * 统一处理翻译和检测
+   * @param text 输入文本
+   * @param model 模型
+   * @param needTranslate 是否需要翻译
+   * @param sourceLanguage 源语言（翻译时使用）
+   * @param targetLanguage 目标语言（翻译时使用）
+   * @param needDetect 是否需要检测语言和语气
+   */
+  async process(params: {
+    text: string;
+    model?: string;
+    needTranslate?: boolean;
+    sourceLanguage?: string;
+    targetLanguage?: string;
+    needDetect?: boolean;
+  }): Promise<{
+    translatedText: string;
+    terminologyCount: number;
+    detectedLanguages: DetectedLanguage[];
+    toneMood: string;
+  }> {
+    const result = await this.processGraph.invoke({
+      text: params.text,
+      model: params.model || "claude-3-haiku",
+      needTranslate: params.needTranslate || false,
+      sourceLanguage: params.sourceLanguage || "auto",
+      targetLanguage: params.targetLanguage || "zh-TW",
+      needDetect: params.needDetect || false
+    });
+
+    return {
+      translatedText: result.translatedText || "",
+      terminologyCount: result.terminologyCount || 0,
+      detectedLanguages: result.detectedLanguages || [],
+      toneMood: result.toneMood || ""
+    };
+  }
+
 }

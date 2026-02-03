@@ -99,27 +99,99 @@ export AWS_SECRET_ACCESS_KEY=your_secret
 export AWS_DEFAULT_REGION=ap-northeast-1
 ```
 
-## 文件結構
+## 項目架構
+
+本項目採用**功能模組化架構**，按業務功能組織代碼，提高代碼可維護性和擴展性。
+
+### 架構圖
 
 ```
-agent-core/
-├── src/
-│   ├── main.ts            # NestJS 入口
-│   ├── app.module.ts      # NestJS 模組
-│   ├── app.controller.ts  # API 路由
-│   ├── services/
-│   │   └── graph.service.ts # LangGraph 編排服務
-│   ├── graphs/            # LangGraph 流程
-│   ├── rag.ts             # RAG 檢索
-│   ├── translate.ts       # 翻譯
-│   ├── detect.ts          # 語言/心情檢測
-│   ├── cache.ts           # 內存快取
-│   └── constants.ts       # 系統提示與 RAG 設定
-├── package.json           # 依賴與腳本
-├── tsconfig.json          # TS 編譯設定
-├── README.md              # 本文件
-└── templates/
-    └── index.html         # 網頁前端
+src/
+├── app.module.ts                 # NestJS 主模組
+├── clearGraph.ts                 # 清除對話歷史
+│
+├── core/                          # ⭐ 核心配置層
+│   ├── aws.ts                    # AWS 客戶端初始化（Bedrock、S3）
+│   ├── cache.ts                  # S3 內容快取管理
+│   ├── constants.ts              # 全局常數配置
+│   └── main.ts                   # 應用啟動入口
+│
+├── modules/                       # ⭐ 功能模組（按業務功能划分）
+│   ├── chat/                     # 聊天功能
+│   │   ├── chat.ts              # 聊天處理邏輯
+│   │   └── chatGraph.ts         # 聊天流程圖
+│   │
+│   ├── rag/                      # RAG（檢索增強生成）
+│   │   └── rag.ts               # RAG 搜索和檢索邏輯
+│   │
+│   ├── detect/                   # 語言和情緒檢測
+│   │   ├── detect.ts            # 檢測邏輯
+│   │   └── detectGraph.ts       # 檢測流程圖
+│   │
+│   ├── translate/                # 翻譯和術語映射
+│   │   ├── translate.ts         # 翻譯和術語處理
+│   │   ├── translateGraph.ts    # 翻譯流程圖
+│   │   └── terminologyGraph.ts  # 術語映射流程圖
+│   │
+│   ├── health/                   # 健康檢查
+│   │   └── healthGraph.ts       # 健康檢查流程圖
+│   │
+│   └── process/                  # 流程處理
+│       └── processGraph.ts      # 主流程圖
+│
+├── controllers/                   # ⭐ 控制器層（API 路由）
+│   └── app.controller.ts         # HTTP 端點處理
+│
+└── services/                      # ⭐ 服務層（業務邏輯協調）
+    └── graph.service.ts         # 圖表服務（調度各模組）
+```
+
+### 架構特點
+
+#### 1. 分層設計
+- **core/** - 跨模組的基礎設施（AWS 配置、常數、快取）
+- **modules/** - 獨立的業務功能模組
+- **controllers/** - HTTP API 入口
+- **services/** - 業務邏輯協調者
+
+#### 2. 功能模組化
+- **chat** - 聊天相關的所有代碼
+- **rag** - RAG 檢索相關的所有代碼
+- **detect** - 語言和情緒檢測
+- **translate** - 翻譯和術語映射
+- **health** - 系統健康檢查
+- **process** - 主流程處理
+
+#### 3. 易於擴展
+添加新功能時，只需在 `modules/` 中創建新文件夾：
+
+```
+modules/
+├── ...
+├── newfeature/              # 新功能模組
+│   ├── newfeature.ts        # 功能實現
+│   └── newfeatureGraph.ts   # 流程定義
+└── ...
+```
+
+### 導入示例
+
+**模組內部導入：**
+```typescript
+// modules/chat/chatGraph.ts
+import { searchRelevantContent } from "../rag/rag";
+```
+
+**導入核心文件：**
+```typescript
+// modules/chat/chat.ts
+import { bedrockRuntimeClient } from "../../core/aws";
+```
+
+**導入服務：**
+```typescript
+// controllers/app.controller.ts
+import { GraphService } from "../services/graph.service";
 ```
 
 ## 常見問題

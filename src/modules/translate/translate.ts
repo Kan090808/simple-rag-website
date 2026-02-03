@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
-import { bedrockRuntimeClient } from "./aws";
+import { bedrockRuntimeClient } from "../../core/aws";
 
 const TERMINOLOGY_FILE = "terminology_mapping.json";
 
@@ -15,7 +15,7 @@ export class TerminologyMapper {
   }
 
   private loadMapping(): Record<string, string> {
-    const resolvedPath = path.resolve(process.cwd(), this.filePath);
+    const resolvedPath = path.resolve(__dirname, this.filePath);
     if (!fs.existsSync(resolvedPath)) {
       return {};
     }
