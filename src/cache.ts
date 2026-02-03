@@ -1,48 +1,65 @@
-export class CachedS3Content {
-  private cache: Map<string, string> = new Map();
-  private timestamps: Map<string, number> = new Map();
-  private maxSize: number;
+type CacheEntry = {
+  value: string;
+  timestamp: number;
+};
 
-  constructor(maxSize = 50) {
+export class CachedS3Content {
+  private cache: Map<string, CacheEntry> = new Map();
+  private maxSize: number;
+  private defaultTtlSeconds: number;
+
+  constructor(maxSize = 50, defaultTtlSeconds = 300) {
     this.maxSize = maxSize;
+    this.defaultTtlSeconds = defaultTtlSeconds;
   }
 
-  get(bucket: string, key: string, ttlSeconds = 300): string | null {
+  private isExpired(entry: CacheEntry, ttlSeconds: number): boolean {
+    const ageSeconds = (Date.now() - entry.timestamp) / 1000;
+    return ageSeconds >= ttlSeconds;
+  }
+
+  private pruneExpired(ttlSeconds: number): void {
+    for (const [key, entry] of this.cache.entries()) {
+      if (this.isExpired(entry, ttlSeconds)) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  get(bucket: string, key: string, ttlSeconds = this.defaultTtlSeconds): string | null {
     const cacheKey = `${bucket}:${key}`;
-    if (!this.cache.has(cacheKey)) {
+    const entry = this.cache.get(cacheKey);
+    if (!entry) {
       return null;
     }
 
-    const timestamp = this.timestamps.get(cacheKey) || 0;
-    const ageSeconds = (Date.now() - timestamp) / 1000;
-    if (ageSeconds < ttlSeconds) {
-      return this.cache.get(cacheKey) || null;
+    if (this.isExpired(entry, ttlSeconds)) {
+      this.cache.delete(cacheKey);
+      return null;
     }
 
     this.cache.delete(cacheKey);
-    this.timestamps.delete(cacheKey);
-    return null;
+    this.cache.set(cacheKey, { value: entry.value, timestamp: Date.now() });
+    return entry.value;
   }
 
   set(bucket: string, key: string, content: string): void {
     const cacheKey = `${bucket}:${key}`;
 
-    if (this.cache.size >= this.maxSize) {
-      let oldestKey: string | null = null;
-      let oldestTime = Number.POSITIVE_INFINITY;
-      for (const [keyEntry, time] of this.timestamps.entries()) {
-        if (time < oldestTime) {
-          oldestTime = time;
-          oldestKey = keyEntry;
-        }
-      }
-      if (oldestKey) {
-        this.cache.delete(oldestKey);
-        this.timestamps.delete(oldestKey);
-      }
+    this.pruneExpired(this.defaultTtlSeconds);
+
+    if (this.cache.has(cacheKey)) {
+      this.cache.delete(cacheKey);
     }
 
-    this.cache.set(cacheKey, content);
-    this.timestamps.set(cacheKey, Date.now());
+    this.cache.set(cacheKey, { value: content, timestamp: Date.now() });
+
+    while (this.cache.size > this.maxSize) {
+      const oldestKey = this.cache.keys().next().value as string | undefined;
+      if (!oldestKey) {
+        break;
+      }
+      this.cache.delete(oldestKey);
+    }
   }
 }

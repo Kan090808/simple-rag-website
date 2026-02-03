@@ -102,6 +102,7 @@ export class AppController {
   ) {
     const sessionId = (body?.session_id || req.ip) as string;
     const message = (body?.message || "").trim();
+    const model = (body?.model || "claude-3-haiku").trim();
 
     if (!message) {
       return res.status(400).json({ error: "訊息不能為空" });
@@ -121,19 +122,60 @@ export class AppController {
     res.flushHeaders();
     res.setTimeout(0);
 
+    let buffer = "";
+    let flushTimer: NodeJS.Timeout | null = null;
+
+    const flush = () => {
+      if (!buffer) {
+        return;
+      }
+      res.write(`data: ${buffer}\n\n`);
+      buffer = "";
+    };
+
+    const scheduleFlush = () => {
+      if (flushTimer) {
+        return;
+      }
+      flushTimer = setTimeout(() => {
+        flushTimer = null;
+        flush();
+      }, 50);
+    };
+
     try {
       await this.graphService.streamChat({
         sessionId,
         message,
-        model: "claude-3-haiku",
+        model,
         imageBytes,
         imageFormat,
-        onToken: (token) => res.write(`data: ${token}\n\n`)
+        onToken: (token) => {
+          buffer += token;
+          if (buffer.length >= 40) {
+            if (flushTimer) {
+              clearTimeout(flushTimer);
+              flushTimer = null;
+            }
+            flush();
+          } else {
+            scheduleFlush();
+          }
+        }
       });
-
+      if (flushTimer) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      flush();
       res.write("data: [完成]\n\n");
       return res.end();
     } catch (error) {
+      if (flushTimer) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      flush();
       res.write(`data: [錯誤: ${String(error)}]\n\n`);
       return res.end();
     }

@@ -1,6 +1,7 @@
 import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { RetrieveCommand } from "@aws-sdk/client-bedrock-agent-runtime";
 import { CachedS3Content } from "./cache";
+import { RAG_CONCURRENCY, RAG_EXCERPT_MAX_LENGTH, RAG_MAX_CONTEXT_LENGTH } from "./constants";
 import { bedrockAgentClient, s3Client } from "./aws";
 
 export interface S3RagSource {
@@ -49,7 +50,11 @@ const streamToString = async (stream: any): Promise<string> => {
   return Buffer.concat(chunks).toString("utf-8");
 };
 
-export const extractRelevantSections = (content: string, keywords: string[], maxLength = 3000): string => {
+export const extractRelevantSections = (
+  content: string,
+  keywords: string[],
+  maxLength = RAG_EXCERPT_MAX_LENGTH
+): string => {
   if (!keywords.length) {
     return "";
   }
@@ -91,6 +96,39 @@ export const extractRelevantSections = (content: string, keywords: string[], max
   return mergedResult;
 };
 
+const truncateContext = (text: string, maxLength: number): string => {
+  if (text.length <= maxLength) {
+    return text;
+  }
+  const slice = text.slice(0, maxLength);
+  const lastNewline = slice.lastIndexOf("\n");
+  if (lastNewline > 0) {
+    return `${slice.slice(0, lastNewline)}\n...`;
+  }
+  return `${slice}\n...`;
+};
+
+const runWithConcurrency = async <T, R>(
+  items: T[],
+  limit: number,
+  handler: (item: T) => Promise<R>
+): Promise<R[]> => {
+  const results = new Array<R>(items.length);
+  let index = 0;
+
+  const workers = Array.from({ length: Math.max(1, limit) }).map(async () => {
+    while (index < items.length) {
+      const currentIndex = index;
+      const current = items[currentIndex];
+      index += 1;
+      results[currentIndex] = await handler(current);
+    }
+  });
+
+  await Promise.all(workers);
+  return results;
+};
+
 export const searchRelevantContent = async (
   query: string,
   sources: S3RagSource | S3RagSource[] | unknown,
@@ -110,6 +148,7 @@ export const searchRelevantContent = async (
 
     const ragSources: RagSourceWithContent[] = [];
     const relevantSections: string[] = [];
+    const tasks: Array<{ bucket: string; key: string }> = [];
 
     for (const source of normalizedSources) {
       const bucket = source.bucket || "";
@@ -119,39 +158,57 @@ export const searchRelevantContent = async (
 
       const keys = source.keys || [];
       for (const key of keys) {
-        try {
-          const cachedContent = cache.get(bucket, key);
-          let fullContent = "";
-          if (cachedContent) {
-            fullContent = cachedContent;
-            console.log(`[快取命中] ${key}`);
-          } else {
-            const response = await s3Client.send(
-              new GetObjectCommand({
-                Bucket: bucket,
-                Key: key
-              })
-            );
-            fullContent = await streamToString(response.Body);
-            cache.set(bucket, key, fullContent);
-          }
-
-          const excerpt = extractRelevantSections(fullContent, queryKeywords);
-          if (excerpt) {
-            ragSources.push({
-              file: key,
-              bucket,
-              content: excerpt
-            });
-            relevantSections.push(`【${key}】\n${excerpt}`);
-          }
-        } catch (error) {
-          console.log(`獲取文件 ${key} 錯誤: ${error}`);
-        }
+        tasks.push({ bucket, key });
       }
     }
 
-    const context = relevantSections.length ? relevantSections.join("\n") : "";
+    if (!tasks.length) {
+      return { context: "", ragSources: [] };
+    }
+
+    const results = await runWithConcurrency(tasks, RAG_CONCURRENCY, async ({ bucket, key }) => {
+      try {
+        const cachedContent = cache.get(bucket, key);
+        let fullContent = "";
+        if (cachedContent) {
+          fullContent = cachedContent;
+          console.log(`[快取命中] ${key}`);
+        } else {
+          const response = await s3Client.send(
+            new GetObjectCommand({
+              Bucket: bucket,
+              Key: key
+            })
+          );
+          fullContent = await streamToString(response.Body);
+          cache.set(bucket, key, fullContent);
+        }
+
+        const excerpt = extractRelevantSections(fullContent, queryKeywords);
+        if (excerpt) {
+          return { file: key, bucket, excerpt };
+        }
+      } catch (error) {
+        console.log(`獲取文件 ${key} 錯誤: ${error}`);
+      }
+      return null;
+    });
+
+    for (const result of results) {
+      if (!result) {
+        continue;
+      }
+      ragSources.push({
+        file: result.file,
+        bucket: result.bucket,
+        content: result.excerpt
+      });
+      relevantSections.push(`【${result.file}】\n${result.excerpt}`);
+    }
+
+    const context = relevantSections.length
+      ? truncateContext(relevantSections.join("\n"), RAG_MAX_CONTEXT_LENGTH)
+      : "";
     return { context, ragSources };
   } catch (error) {
     console.log(`RAG 搜索錯誤: ${error}`);
@@ -170,6 +227,7 @@ export const getRagContextFromS3 = async (
 
     let context = "";
     const ragSources: RagSourceWithContent[] = [];
+    const tasks: Array<{ bucket: string; key: string }> = [];
 
     for (const source of normalizedSources) {
       const bucket = source.bucket || "";
@@ -180,24 +238,7 @@ export const getRagContextFromS3 = async (
       const keys = source.keys || [];
       if (keys.length) {
         for (const key of keys) {
-          try {
-            const response = await s3Client.send(
-              new GetObjectCommand({
-                Bucket: bucket,
-                Key: key
-              })
-            );
-            const fullContent = await streamToString(response.Body);
-            const truncatedContent = fullContent.slice(0, 2000);
-            context += `\n## 文件: ${key}\n${truncatedContent}\n`;
-            ragSources.push({
-              file: key,
-              bucket,
-              content: fullContent
-            });
-          } catch (error) {
-            console.log(`獲取文件 ${key} 錯誤: ${error}`);
-          }
+          tasks.push({ bucket, key });
         }
       } else {
         const prefix = source.prefix || "";
@@ -215,25 +256,41 @@ export const getRagContextFromS3 = async (
           if (!key || !key.match(/\.(txt|md|json)$/i)) {
             continue;
           }
-          const fileResponse = await s3Client.send(
-            new GetObjectCommand({
-              Bucket: bucket,
-              Key: key
-            })
-          );
-          const fullContent = await streamToString(fileResponse.Body);
-          const truncatedContent = fullContent.length > 2000 ? fullContent.slice(0, 2000) : fullContent;
-          context += `\n【${key}】\n${truncatedContent}\n`;
-          ragSources.push({
-            file: key,
-            bucket,
-            content: fullContent
-          });
+          tasks.push({ bucket, key });
         }
       }
     }
 
-    return { context, ragSources };
+    const results = await runWithConcurrency(tasks, RAG_CONCURRENCY, async ({ bucket, key }) => {
+      try {
+        const response = await s3Client.send(
+          new GetObjectCommand({
+            Bucket: bucket,
+            Key: key
+          })
+        );
+        const fullContent = await streamToString(response.Body);
+        const truncatedContent = fullContent.slice(0, RAG_EXCERPT_MAX_LENGTH);
+        return { bucket, key, fullContent, truncatedContent };
+      } catch (error) {
+        console.log(`獲取文件 ${key} 錯誤: ${error}`);
+      }
+      return null;
+    });
+
+    for (const result of results) {
+      if (!result) {
+        continue;
+      }
+      context += `\n【${result.key}】\n${result.truncatedContent}\n`;
+      ragSources.push({
+        file: result.key,
+        bucket: result.bucket,
+        content: result.fullContent
+      });
+    }
+
+    return { context: truncateContext(context, RAG_MAX_CONTEXT_LENGTH), ragSources };
   } catch (error) {
     console.log(`S3 RAG 錯誤: ${error}`);
     return { context: "", ragSources: [] };

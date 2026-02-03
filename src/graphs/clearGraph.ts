@@ -10,7 +10,7 @@ export const ClearState = Annotation.Root({
   success: Annotation<boolean>(lastValue(true))
 });
 
-export const createClearGraph = (conversationHistory: Map<string, any[]>) => {
+export const createClearGraph = (conversationHistory: Map<string, { messages: any[]; updatedAt: number }>) => {
   const clearNode = async (state: any) => {
     if (conversationHistory.has(state.sessionId)) {
       conversationHistory.delete(state.sessionId);

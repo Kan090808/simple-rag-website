@@ -8,6 +8,7 @@ import { createDetectGraph } from "./graphs/detectGraph";
 import { createTerminologyGraph } from "./graphs/terminologyGraph";
 import { createClearGraph } from "./graphs/clearGraph";
 import { createHealthGraph } from "./graphs/healthGraph";
+import { HISTORY_MAX_MESSAGES, HISTORY_TTL_MS } from "./constants";
 
 const app = express();
 const port = Number(process.env.PORT || 5001);
@@ -20,13 +21,30 @@ const upload = multer({
 });
 
 const s3Cache = new CachedS3Content(50);
-const conversationHistory = new Map<string, any[]>();
+const conversationHistory = new Map<string, { messages: any[]; updatedAt: number }>();
 const chatGraph = createChatGraph(s3Cache);
 const translateGraph = createTranslateGraph();
 const detectGraph = createDetectGraph();
 const terminologyGraph = createTerminologyGraph();
 const clearGraph = createClearGraph(conversationHistory);
 const healthGraph = createHealthGraph();
+
+const getHistory = (sessionId: string): any[] => {
+  const entry = conversationHistory.get(sessionId);
+  if (!entry) {
+    return [];
+  }
+  if (Date.now() - entry.updatedAt > HISTORY_TTL_MS) {
+    conversationHistory.delete(sessionId);
+    return [];
+  }
+  return entry.messages;
+};
+
+const setHistory = (sessionId: string, history: any[]): void => {
+  const trimmedHistory = history.length > HISTORY_MAX_MESSAGES ? history.slice(-HISTORY_MAX_MESSAGES) : history;
+  conversationHistory.set(sessionId, { messages: trimmedHistory, updatedAt: Date.now() });
+};
 
 const getImageFormat = (filename: string): string => {
   const ext = path.extname(filename).toLowerCase();
@@ -50,6 +68,7 @@ app.post("/api/chat", upload.single("image"), async (req, res) => {
     const sessionId = (req.body?.session_id || req.ip) as string;
     const message = (req.body?.message || "").trim();
     const model = (req.body?.model || "claude-3-haiku").trim();
+    const model = (req.body?.model || "claude-3-haiku").trim();
     const stream = String(req.body?.stream || "false").toLowerCase() === "true";
 
     if (!message) {
@@ -65,7 +84,7 @@ app.post("/api/chat", upload.single("image"), async (req, res) => {
       console.log(`[${sessionId}] 圖片上傳: ${req.file.originalname}`);
     }
 
-    const history = conversationHistory.get(sessionId) || [];
+    const history = getHistory(sessionId);
     const fallbackContent: any[] = [];
     if (imageBytes && imageFormat) {
       fallbackContent.push({
@@ -94,7 +113,7 @@ app.post("/api/chat", upload.single("image"), async (req, res) => {
     const ragContext = result.ragContext || "";
     const newHistory = [...messages, { role: "assistant", content: [{ text: aiResponse }] }];
 
-    conversationHistory.set(sessionId, newHistory);
+    setHistory(sessionId, newHistory);
 
     const elapsed = (Date.now() - startTime) / 1000;
     const ragLog = `RAG源=${ragSources.length}, 知識庫長度=${ragContext ? ragContext.length : 0}`;
@@ -157,7 +176,7 @@ app.post("/api/stream-chat", upload.single("image"), async (req, res) => {
       imageFormat = getImageFormat(req.file.originalname);
     }
 
-    const history = conversationHistory.get(sessionId) || [];
+    const history = getHistory(sessionId);
     const fallbackContent: any[] = [];
     if (imageBytes && imageFormat) {
       fallbackContent.push({
@@ -184,7 +203,7 @@ app.post("/api/stream-chat", upload.single("image"), async (req, res) => {
           history,
           imageBytes,
           imageFormat,
-          model: "claude-3-haiku",
+          model,
           stream: true
         },
         { streamMode: ["custom", "values"] }
@@ -219,12 +238,12 @@ app.post("/api/stream-chat", upload.single("image"), async (req, res) => {
       const ragSources = finalState?.ragSources || [];
       const ragContext = finalState?.ragContext || "";
       const newHistory = [...messages, { role: "assistant", content: [{ text: aiResponse }] }];
-      conversationHistory.set(sessionId, newHistory);
+      setHistory(sessionId, newHistory);
 
       const elapsed = (Date.now() - startTime) / 1000;
       const ragLog = `RAG源=${ragSources.length}, 知識庫長度=${ragContext ? ragContext.length : 0}`;
       console.log(
-        `[性能] session=${sessionId}, 模型=claude-3-haiku, 耗時=${elapsed.toFixed(2)}s, 字數=${aiResponse.length}, ${ragLog}`
+        `[性能] session=${sessionId}, 模型=${model}, 耗時=${elapsed.toFixed(2)}s, 字數=${aiResponse.length}, ${ragLog}`
       );
 
       res.write("data: [完成]\n\n");

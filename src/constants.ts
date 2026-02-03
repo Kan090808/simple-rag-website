@@ -31,3 +31,10 @@ export const HEALTH_OPTIMIZATIONS = [
   "並發 S3 處理",
   "性能監控"
 ];
+
+export const RAG_EXCERPT_MAX_LENGTH = 2000;
+export const RAG_MAX_CONTEXT_LENGTH = 4000;
+export const RAG_CONCURRENCY = 4;
+
+export const HISTORY_MAX_MESSAGES = 20;
+export const HISTORY_TTL_MS = 30 * 60 * 1000;

@@ -6,11 +6,12 @@ import { createDetectGraph } from "../graphs/detectGraph";
 import { createTerminologyGraph } from "../graphs/terminologyGraph";
 import { createClearGraph } from "../graphs/clearGraph";
 import { createHealthGraph } from "../graphs/healthGraph";
+import { HISTORY_MAX_MESSAGES, HISTORY_TTL_MS } from "../constants";
 
 @Injectable()
 export class GraphService {
   private readonly s3Cache = new CachedS3Content(50);
-  private readonly conversationHistory = new Map<string, any[]>();
+  private readonly conversationHistory = new Map<string, { messages: any[]; updatedAt: number }>();
   private readonly chatGraph = createChatGraph(this.s3Cache);
   private readonly translateGraph = createTranslateGraph();
   private readonly detectGraph = createDetectGraph();
@@ -19,11 +20,20 @@ export class GraphService {
   private readonly healthGraph = createHealthGraph();
 
   getHistory(sessionId: string): any[] {
-    return this.conversationHistory.get(sessionId) || [];
+    const entry = this.conversationHistory.get(sessionId);
+    if (!entry) {
+      return [];
+    }
+    if (Date.now() - entry.updatedAt > HISTORY_TTL_MS) {
+      this.conversationHistory.delete(sessionId);
+      return [];
+    }
+    return entry.messages;
   }
 
   setHistory(sessionId: string, history: any[]): void {
-    this.conversationHistory.set(sessionId, history);
+    const trimmedHistory = history.length > HISTORY_MAX_MESSAGES ? history.slice(-HISTORY_MAX_MESSAGES) : history;
+    this.conversationHistory.set(sessionId, { messages: trimmedHistory, updatedAt: Date.now() });
   }
 
   async clearHistory(sessionId: string): Promise<void> {
