@@ -2,25 +2,16 @@
 
 ## 核心文件
 
-### `app.py` ⭐ 主应用
-- **大小**: ~500 行
-- **功能**: Flask Web 服务，集成 AWS Bedrock Agent
-- **关键优化**:
-  - `CachedS3Content` 类: LRU 缓存管理
-  - `search_relevant_content()`: 优化 RAG 检索
-  - `chat()`: 支持流式响应 + 性能监控
-  - `/api/chat`: 普通聊天端点
-  - `/api/stream-chat`: 流式聊天端点 ⭐ 新增
+### `src/server.ts` ⭐ TypeScript 主应用
+- Express Web 服务
+- `/api/chat`、`/api/stream-chat`、翻译/检测/名词端点
+- 内存缓存 + RAG + 性能日志
 
-### `first-agent.py` 参考实现
-- 基础 Agent 示例代码
-- 展示核心调用方式
-
-### `requirements.txt` 依赖管理
-- `boto3`: AWS SDK
-- `flask`: Web 框架
-- `requests`: HTTP 客户端（可选）
-- `gunicorn`: 生产服务器（可选）
+### `package.json` 依赖管理（TypeScript）
+- `@aws-sdk/*`: AWS SDK for Bedrock/S3
+- `express`: Web 框架
+- `multer`: 图片上传解析
+- `typescript`, `ts-node`: 开发/编译
 
 ---
 
@@ -42,7 +33,7 @@
 - 启动命令
 - API 测试命令 (curl)
 - 性能监控说明
-- 前端集成示例 (JavaScript/Python)
+- 前端集成示例 (JavaScript)
 - 常见问题解答
 
 ### 📘 [OPTIMIZATION_GUIDE.md](./OPTIMIZATION_GUIDE.md)
@@ -88,11 +79,11 @@
 ### 深入学习 (30 分钟)
 1. ✅ [OPTIMIZATION_GUIDE.md](./OPTIMIZATION_GUIDE.md) - 理解优化原理
 2. ✅ [BEFORE_AFTER_COMPARISON.md](./BEFORE_AFTER_COMPARISON.md) - 对比变更
-3. ✅ 查看 `app.py` 源码
+3. ✅ 查看 `src/server.ts` 源码
 
 ### 生产部署 (1 小时)
 1. ✅ 配置 `.env` 环境变量
-2. ✅ 使用 Gunicorn 启动
+2. ✅ 使用 `npm start` 启动
 3. ✅ 设置性能监控
 4. ✅ 连接前端应用
 
@@ -111,7 +102,7 @@
 | 使用流式 API | OPTIMIZATION_GUIDE.md#4 | [📘](./OPTIMIZATION_GUIDE.md) |
 | 看代码对比 | BEFORE_AFTER_COMPARISON.md | [📘](./BEFORE_AFTER_COMPARISON.md) |
 | 配置环境变量 | .env.example | [📄](./.env.example) |
-| 查看源码 | app.py | [💻](./app.py) |
+| 查看源码 | src/server.ts | [💻](./src/server.ts) |
 
 ---
 
@@ -151,9 +142,8 @@
 ├── 📄 BEFORE_AFTER_COMPARISON.md         # 对比展示
 ├── 📄 .env.example                       # 环保变量模板
 │
-├── 💻 app.py                             # ⭐ 主应用
-├── 💻 first-agent.py                     # 参考实现
-├── 📋 requirements.txt                   # 依赖列表
+├── 💻 src/server.ts                      # ⭐ 主应用
+├── 📋 package.json                       # 依赖列表
 │
 ├── 📁 templates/
 │   └── 📄 index.html                     # Web 前端
@@ -169,7 +159,7 @@
 
 ### 启动服务
 ```bash
-python3 app.py
+npm run dev
 ```
 
 ### 测试健康检查
@@ -212,8 +202,8 @@ curl -X POST http://localhost:5001/api/clear \
 ### 代码行数
 | 文件 | 行数 | 变化 |
 |------|------|------|
-| app.py | ~500 | +150 (优化) |
-| requirements.txt | ~6 | +4 (可选) |
+| src/server.ts | ~300 | + (功能合并) |
+| package.json | ~20 | + (依赖/脚本) |
 
 ### 缓存配置
 - **大小**: 50 项 LRU

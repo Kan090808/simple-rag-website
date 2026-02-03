@@ -21,7 +21,7 @@ if lsof -i :5001 > /dev/null 2>&1; then
     lsof -i :5001 | tail -1
 else
     echo -e "${RED}❌ 服务未运行${NC}"
-    echo "   启动命令: python3 app.py"
+    echo "   启动命令: npm run dev"
 fi
 echo ""
 
@@ -152,14 +152,14 @@ if lsof -i :5001 > /dev/null 2>&1; then
 else
     echo -e "${RED}❌ 服务未运行${NC}"
     echo ""
-    echo "启动服务: python3 app.py"
+    echo "启动服务: npm run dev"
 fi
 echo ""
 
 # 8. 快速命令参考
 echo "快速命令参考"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "启动服务:        python3 app.py"
+echo "启动服务:        npm run dev"
 echo "用 IP 访问:      curl http://\$(ifconfig en0 | grep 'inet ' | awk '{print \$2}'):5001/api/health"
 echo "使用 Gunicorn:   gunicorn -b 0.0.0.0:5001 -w 4 app:app"
 echo "检查防火墙:      defaults read /Library/Preferences/com.apple.alf globalstate"

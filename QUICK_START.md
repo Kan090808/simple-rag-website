@@ -4,13 +4,20 @@
 
 ```bash
 cd /Users/kan/Documents/agent-core
-python3 app.py
+npm install
+npm run dev
+```
+
+打包後啟動：
+
+```bash
+npm run build
+npm start
 ```
 
 **输出**:
 ```
- * Serving Flask app 'app'
- * Running on http://0.0.0.0:5001
+* Running on http://0.0.0.0:5001
 ```
 
 ---
@@ -181,20 +188,10 @@ time curl -N -X POST http://localhost:5001/api/stream-chat \
 ## 🔧 调试模式
 
 ### 启用详细日志
-编辑 `app.py`，在启动前添加：
-
-```python
-import logging
-logging.basicConfig(level=logging.DEBUG)
-```
+在 `src/server.ts` / `src/chat.ts` 中添加 `console.log` 即可追踪请求流程。
 
 ### 查看缓存状态
-在代码中添加：
-
-```python
-print(f"缓存大小: {len(s3_cache.cache)}")
-print(f"缓存内容: {list(s3_cache.cache.keys())}")
-```
+在 `src/cache.ts` 中加日志输出 `cache` 和 `timestamps` 的大小。
 
 ---
 
@@ -237,29 +234,6 @@ async function chat(message, sessionId) {
   
   return fullResponse;
 }
-```
-
-### Python (同步 API)
-```python
-import requests
-
-def chat_with_agent(message, session_id):
-    response = requests.post('http://localhost:5001/api/chat', 
-        data={
-            'message': message,
-            'session_id': session_id
-        }
-    )
-    
-    result = response.json()
-    print(f"回复: {result['response']}")
-    print(f"耗时: {result['elapsed_ms']}ms")
-    print(f"RAG源: {len(result['rag_sources'])} 个文件")
-    
-    return result
-
-# 使用
-chat_with_agent("帮我查询订单", "user_123")
 ```
 
 ---
