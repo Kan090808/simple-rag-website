@@ -5,9 +5,9 @@
   "type": "commonjs",
   "main": "dist/main.js",
   "scripts": {
-    "dev": "ts-node src/main.ts",
+    "dev": "ts-node src/core/main.ts",
     "build": "tsc",
-    "start": "node dist/main.js"
+    "start": "node dist/core/main.js"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-agent-runtime": "^3.758.0",
