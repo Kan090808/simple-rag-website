@@ -2,12 +2,11 @@ import { Injectable } from "@nestjs/common";
 import { CachedS3Content } from "../core/cache";
 import { createChatGraph } from "../modules/chat/chatGraph";
 import { createTranslateGraph } from "../modules/translate/translateGraph";
-import { createDetectGraph } from "../modules/detect/detectGraph";
 import { createProcessGraph } from "../modules/process/processGraph";
 import { createTerminologyGraph } from "../modules/translate/terminologyGraph";
 import { createClearGraph } from "../clearGraph";
 import { createHealthGraph } from "../modules/health/healthGraph";
-import { DetectedLanguage } from "../modules/detect/detect";
+import { DetectedLanguage } from "../modules/process/process";
 import { HISTORY_MAX_MESSAGES, HISTORY_TTL_MS } from "../core/constants";
 
 @Injectable()
@@ -16,7 +15,6 @@ export class GraphService {
   private readonly conversationHistory = new Map<string, { messages: any[]; updatedAt: number }>();
   private readonly chatGraph = createChatGraph(this.s3Cache);
   private readonly translateGraph = createTranslateGraph();
-  private readonly detectGraph = createDetectGraph();
   private readonly processGraph = createProcessGraph();
   private readonly terminologyGraph = createTerminologyGraph();
   private readonly clearGraph = createClearGraph(this.conversationHistory);
@@ -186,9 +184,11 @@ export class GraphService {
   }
 
   async detect(params: { text: string; model: string }): Promise<{ detectedLanguages: DetectedLanguage[]; toneMood: string }> {
-    const result = await this.detectGraph.invoke({
+    const result = await this.processGraph.invoke({
       text: params.text,
-      model: params.model
+      model: params.model,
+      needDetect: true,
+      needTranslate: false
     });
 
     return {

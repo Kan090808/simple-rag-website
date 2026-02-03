@@ -124,20 +124,18 @@ src/
 │   ├── rag/                      # RAG（檢索增強生成）
 │   │   └── rag.ts               # RAG 搜索和檢索邏輯
 │   │
-│   ├── detect/                   # 語言和情緒檢測
-│   │   ├── detect.ts            # 檢測邏輯
-│   │   └── detectGraph.ts       # 檢測流程圖
-│   │
 │   ├── translate/                # 翻譯和術語映射
 │   │   ├── translate.ts         # 翻譯和術語處理
 │   │   ├── translateGraph.ts    # 翻譯流程圖
-│   │   └── terminologyGraph.ts  # 術語映射流程圖
+│   │   ├── terminologyGraph.ts  # 術語映射流程圖
+│   │   └── terminology_mapping.json  # 術語對照表
 │   │
 │   ├── health/                   # 健康檢查
 │   │   └── healthGraph.ts       # 健康檢查流程圖
 │   │
-│   └── process/                  # 流程處理
-│       └── processGraph.ts      # 主流程圖
+│   └── process/                  # 統一流程處理（翻譯+檢測）
+│       ├── processGraph.ts      # 主流程圖
+│       └── detect.ts            # 語言和情緒檢測邏輯
 │
 ├── controllers/                   # ⭐ 控制器層（API 路由）
 │   └── app.controller.ts         # HTTP 端點處理
@@ -157,10 +155,9 @@ src/
 #### 2. 功能模組化
 - **chat** - 聊天相關的所有代碼
 - **rag** - RAG 檢索相關的所有代碼
-- **detect** - 語言和情緒檢測
 - **translate** - 翻譯和術語映射
+- **process** - 統一處理流程（集成翻譯和語言/情緒檢測功能）
 - **health** - 系統健康檢查
-- **process** - 主流程處理
 
 #### 3. 易於擴展
 添加新功能時，只需在 `modules/` 中創建新文件夾：

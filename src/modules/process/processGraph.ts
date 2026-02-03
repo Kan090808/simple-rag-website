@@ -1,6 +1,6 @@
 import { StateGraph, Annotation, START, END } from "@langchain/langgraph";
 import { translate, terminologyMapper } from "../translate/translate";
-import { detectLanguageAndMood, DetectedLanguage } from "../detect/detect";
+import { detectLanguageAndMood, DetectedLanguage } from "./process";
 
 const lastValue = <T>(defaultValue: T) => ({
   reducer: (_left: T, right: T) => right,
