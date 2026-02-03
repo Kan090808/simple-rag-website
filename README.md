@@ -23,7 +23,7 @@
 npm install
 ```
 
-## 運行方式
+## 運行方式（NestJS）
 
 網頁應用提供友好的用戶界面，支持文字、圖片輸入和實時對話。
 
@@ -48,7 +48,7 @@ npm start
 
 ## 配置說明
 
-### 網頁應用（TypeScript）
+### 網頁應用（NestJS + TypeScript）
 
 編輯 `src/constants.ts` 中的 S3 RAG 配置：
 
@@ -104,8 +104,12 @@ export AWS_DEFAULT_REGION=ap-northeast-1
 ```
 agent-core/
 ├── src/
-│   ├── server.ts          # Express 服務入口
-│   ├── chat.ts            # 對話流程
+│   ├── main.ts            # NestJS 入口
+│   ├── app.module.ts      # NestJS 模組
+│   ├── app.controller.ts  # API 路由
+│   ├── services/
+│   │   └── graph.service.ts # LangGraph 編排服務
+│   ├── graphs/            # LangGraph 流程
 │   ├── rag.ts             # RAG 檢索
 │   ├── translate.ts       # 翻譯
 │   ├── detect.ts          # 語言/心情檢測
@@ -142,7 +146,7 @@ aws sts get-caller-identity
 
 ## 技術棧
 
-- **後端框架**: Express
+- **後端框架**: NestJS (platform-express)
 - **流程編排**: LangGraph (JS)
 - **AI 模型**: Claude 3 Haiku (Bedrock)
 - **文件存儲**: AWS S3

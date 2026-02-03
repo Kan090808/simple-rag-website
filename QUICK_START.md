@@ -1,6 +1,6 @@
 # 🚀 快速开始 - 优化后的 AWS Agent
 
-## 启动服务
+## 启动服务（NestJS）
 
 ```bash
 cd /Users/kan/Documents/agent-core
@@ -188,7 +188,7 @@ time curl -N -X POST http://localhost:5001/api/stream-chat \
 ## 🔧 调试模式
 
 ### 启用详细日志
-在 `src/server.ts` / `src/chat.ts` 中添加 `console.log` 即可追踪请求流程。
+在 `src/app.controller.ts` / `src/services/graph.service.ts` 中添加 `console.log` 即可追踪请求流程。
 
 ### 查看缓存状态
 在 `src/cache.ts` 中加日志输出 `cache` 和 `timestamps` 的大小。

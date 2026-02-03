@@ -2,14 +2,21 @@
 
 ## 核心文件
 
-### `src/server.ts` ⭐ TypeScript 主应用
-- Express Web 服务
+### `src/main.ts` ⭐ NestJS 入口
+- NestJS Web 服务启动点
+- 监听端口 + 全局中间件配置
+
+### `src/app.controller.ts` ⭐ API 控制器
 - `/api/chat`、`/api/stream-chat`、翻译/检测/名词端点
+- SSE 流式回传
+
+### `src/services/graph.service.ts` ⭐ LangGraph 编排
+- LangGraph 流程编排与调用
 - 内存缓存 + RAG + 性能日志
 
 ### `package.json` 依赖管理（TypeScript）
 - `@aws-sdk/*`: AWS SDK for Bedrock/S3
-- `express`: Web 框架
+- `@nestjs/*`: NestJS 框架
 - `multer`: 图片上传解析
 - `typescript`, `ts-node`: 开发/编译
 
@@ -79,7 +86,7 @@
 ### 深入学习 (30 分钟)
 1. ✅ [OPTIMIZATION_GUIDE.md](./OPTIMIZATION_GUIDE.md) - 理解优化原理
 2. ✅ [BEFORE_AFTER_COMPARISON.md](./BEFORE_AFTER_COMPARISON.md) - 对比变更
-3. ✅ 查看 `src/server.ts` 源码
+3. ✅ 查看 `src/app.controller.ts` 源码
 
 ### 生产部署 (1 小时)
 1. ✅ 配置 `.env` 环境变量
@@ -102,7 +109,7 @@
 | 使用流式 API | OPTIMIZATION_GUIDE.md#4 | [📘](./OPTIMIZATION_GUIDE.md) |
 | 看代码对比 | BEFORE_AFTER_COMPARISON.md | [📘](./BEFORE_AFTER_COMPARISON.md) |
 | 配置环境变量 | .env.example | [📄](./.env.example) |
-| 查看源码 | src/server.ts | [💻](./src/server.ts) |
+| 查看源码 | src/app.controller.ts | [💻](./src/app.controller.ts) |
 
 ---
 
@@ -142,7 +149,11 @@
 ├── 📄 BEFORE_AFTER_COMPARISON.md         # 对比展示
 ├── 📄 .env.example                       # 环保变量模板
 │
-├── 💻 src/server.ts                      # ⭐ 主应用
+├── 💻 src/main.ts                        # ⭐ NestJS 入口
+├── 💻 src/app.module.ts                  # NestJS 模組
+├── 💻 src/app.controller.ts              # API 控制器
+├── 📁 src/services/
+│   └── graph.service.ts                  # LangGraph 編排
 ├── 📋 package.json                       # 依赖列表
 │
 ├── 📁 templates/
@@ -202,7 +213,7 @@ curl -X POST http://localhost:5001/api/clear \
 ### 代码行数
 | 文件 | 行数 | 变化 |
 |------|------|------|
-| src/server.ts | ~300 | + (功能合并) |
+| src/app.controller.ts | ~300 | + (NestJS 控制器) |
 | package.json | ~20 | + (依赖/脚本) |
 
 ### 缓存配置
