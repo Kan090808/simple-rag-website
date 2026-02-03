@@ -143,6 +143,7 @@ aws sts get-caller-identity
 ## 技術棧
 
 - **後端框架**: Express
+- **流程編排**: LangGraph (JS)
 - **AI 模型**: Claude 3 Haiku (Bedrock)
 - **文件存儲**: AWS S3
 - **RAG**: AWS Knowledge Base / S3

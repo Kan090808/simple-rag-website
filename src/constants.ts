@@ -22,3 +22,12 @@ export const S3_RAG_SOURCES = [
     keys: ["1113.txt", "1205.txt"]
   }
 ];
+
+export const HEALTH_OPTIMIZATIONS = [
+  "S3 內存緩存 (50 項 LRU)",
+  "精簡 System Prompt",
+  "優化 RAG 檢索",
+  "流式響應支持",
+  "並發 S3 處理",
+  "性能監控"
+];

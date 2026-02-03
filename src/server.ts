@@ -2,13 +2,12 @@ import express from "express";
 import path from "path";
 import multer from "multer";
 import { CachedS3Content } from "./cache";
-import { createChatHandler } from "./chat";
-import { SYSTEM_PROMPT, S3_RAG_SOURCES } from "./constants";
-import { searchRelevantContent } from "./rag";
-import { bedrockRuntimeClient } from "./aws";
-import { ConverseStreamCommand } from "@aws-sdk/client-bedrock-runtime";
-import { translate, terminologyMapper } from "./translate";
-import { detectLanguageAndMood } from "./detect";
+import { createChatGraph } from "./graphs/chatGraph";
+import { createTranslateGraph } from "./graphs/translateGraph";
+import { createDetectGraph } from "./graphs/detectGraph";
+import { createTerminologyGraph } from "./graphs/terminologyGraph";
+import { createClearGraph } from "./graphs/clearGraph";
+import { createHealthGraph } from "./graphs/healthGraph";
 
 const app = express();
 const port = Number(process.env.PORT || 5001);
@@ -21,8 +20,13 @@ const upload = multer({
 });
 
 const s3Cache = new CachedS3Content(50);
-const chatHandler = createChatHandler(s3Cache);
 const conversationHistory = new Map<string, any[]>();
+const chatGraph = createChatGraph(s3Cache);
+const translateGraph = createTranslateGraph();
+const detectGraph = createDetectGraph();
+const terminologyGraph = createTerminologyGraph();
+const clearGraph = createClearGraph(conversationHistory);
+const healthGraph = createHealthGraph();
 
 const getImageFormat = (filename: string): string => {
   const ext = path.extname(filename).toLowerCase();
@@ -41,6 +45,7 @@ app.get("/", (_req, res) => {
 });
 
 app.post("/api/chat", upload.single("image"), async (req, res) => {
+  const startTime = Date.now();
   try {
     const sessionId = (req.body?.session_id || req.ip) as string;
     const message = (req.body?.message || "").trim();
@@ -61,18 +66,41 @@ app.post("/api/chat", upload.single("image"), async (req, res) => {
     }
 
     const history = conversationHistory.get(sessionId) || [];
+    const fallbackContent: any[] = [];
+    if (imageBytes && imageFormat) {
+      fallbackContent.push({
+        image: {
+          format: imageFormat,
+          source: { bytes: imageBytes }
+        }
+      });
+    }
+    fallbackContent.push({ text: message });
+    const fallbackMessages = [...history, { role: "user", content: fallbackContent }];
 
-    const { aiResponse, newHistory, ragSources, elapsed } = await chatHandler(
+    const result = await chatGraph.invoke({
       sessionId,
       message,
+      history,
       imageBytes,
       imageFormat,
-      history,
-      stream,
-      model
-    );
+      model,
+      stream
+    });
+
+    const aiResponse = result.aiResponse || "";
+    const messages = result.messages || [];
+    const ragSources = result.ragSources || [];
+    const ragContext = result.ragContext || "";
+    const newHistory = [...messages, { role: "assistant", content: [{ text: aiResponse }] }];
 
     conversationHistory.set(sessionId, newHistory);
+
+    const elapsed = (Date.now() - startTime) / 1000;
+    const ragLog = `RAG源=${ragSources.length}, 知識庫長度=${ragContext ? ragContext.length : 0}`;
+    console.log(
+      `[性能] session=${sessionId}, 模型=${model}, 耗時=${elapsed.toFixed(2)}s, 字數=${aiResponse.length}, ${ragLog}`
+    );
 
     return res.json({
       success: true,
@@ -91,12 +119,10 @@ app.post("/api/chat", upload.single("image"), async (req, res) => {
   }
 });
 
-app.post("/api/clear", (req, res) => {
+app.post("/api/clear", async (req, res) => {
   try {
     const sessionId = (req.body?.session_id || req.ip) as string;
-    if (conversationHistory.has(sessionId)) {
-      conversationHistory.delete(sessionId);
-    }
+    await clearGraph.invoke({ sessionId });
     console.log(`[${sessionId}] 對話歷史已清除`);
     return res.json({ success: true });
   } catch (error) {
@@ -104,22 +130,17 @@ app.post("/api/clear", (req, res) => {
   }
 });
 
-app.get("/api/health", (_req, res) => {
-  return res.json({
-    status: "healthy",
-    service: "Bedrock Agent Core",
-    optimizations: [
-      "S3 內存緩存 (50 項 LRU)",
-      "精簡 System Prompt",
-      "優化 RAG 檢索",
-      "流式響應支持",
-      "並發 S3 處理",
-      "性能監控"
-    ]
-  });
+app.get("/api/health", async (_req, res) => {
+  try {
+    const result = await healthGraph.invoke({});
+    return res.json(result);
+  } catch (error) {
+    return res.status(500).json({ error: String(error) });
+  }
 });
 
 app.post("/api/stream-chat", upload.single("image"), async (req, res) => {
+  const startTime = Date.now();
   try {
     const sessionId = (req.body?.session_id || req.ip) as string;
     const message = (req.body?.message || "").trim();
@@ -137,6 +158,17 @@ app.post("/api/stream-chat", upload.single("image"), async (req, res) => {
     }
 
     const history = conversationHistory.get(sessionId) || [];
+    const fallbackContent: any[] = [];
+    if (imageBytes && imageFormat) {
+      fallbackContent.push({
+        image: {
+          format: imageFormat,
+          source: { bytes: imageBytes }
+        }
+      });
+    }
+    fallbackContent.push({ text: message });
+    const fallbackMessages = [...history, { role: "user", content: fallbackContent }];
 
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
@@ -145,47 +177,55 @@ app.post("/api/stream-chat", upload.single("image"), async (req, res) => {
     res.setTimeout(0);
 
     try {
-      const content: any[] = [];
-      if (imageBytes && imageFormat) {
-        content.push({
-          image: {
-            format: imageFormat,
-            source: { bytes: imageBytes }
-          }
-        });
-      }
-      content.push({ text: message });
-
-      const messages = [...history, { role: "user", content }];
-      const { context: ragContext } = await searchRelevantContent(message, S3_RAG_SOURCES, s3Cache);
-
-      const system = [{ text: SYSTEM_PROMPT }];
-      if (ragContext) {
-        const ragText = `\n\n【開始 - Letstalk 官方知識庫】\n${ragContext}\n【結束 - 官方知識庫】\n\n⚠️  你 MUST 只從上方的【官方知識庫】中提取答案。如果知識庫中沒有提到的內容，你不能回答。`;
-        system[0].text += ragText;
-      }
-
-      const response = await bedrockRuntimeClient.send(
-        new ConverseStreamCommand({
-          modelId: "anthropic.claude-3-haiku-20240307-v1:0",
-          messages,
-          system,
-          inferenceConfig: { maxTokens: 1024, temperature: 0.1 }
-        })
+      const streamIterator = await chatGraph.stream(
+        {
+          sessionId,
+          message,
+          history,
+          imageBytes,
+          imageFormat,
+          model: "claude-3-haiku",
+          stream: true
+        },
+        { streamMode: ["custom", "values"] }
       );
 
-      const streamResponse = (response as any).stream || [];
-      let aiResponse = "";
-      for await (const event of streamResponse) {
-        const token = event?.contentBlockDelta?.delta?.text;
-        if (token) {
-          aiResponse += token;
-          res.write(`data: ${token}\n\n`);
+      let finalState: any = null;
+      let streamedText = "";
+
+      for await (const chunk of streamIterator as any) {
+        if (Array.isArray(chunk) && chunk.length === 2) {
+          const [mode, payload] = chunk;
+          if (mode === "custom" && payload?.token) {
+            streamedText += payload.token;
+            res.write(`data: ${payload.token}\n\n`);
+          }
+          if (mode === "values") {
+            finalState = payload;
+          }
+        } else if (chunk?.token) {
+          streamedText += chunk.token;
+          res.write(`data: ${chunk.token}\n\n`);
+        } else if (chunk?.custom?.token) {
+          streamedText += chunk.custom.token;
+          res.write(`data: ${chunk.custom.token}\n\n`);
+        } else if (chunk?.values) {
+          finalState = chunk.values;
         }
       }
 
+      const aiResponse = finalState?.aiResponse || streamedText;
+      const messages = finalState?.messages || fallbackMessages;
+      const ragSources = finalState?.ragSources || [];
+      const ragContext = finalState?.ragContext || "";
       const newHistory = [...messages, { role: "assistant", content: [{ text: aiResponse }] }];
       conversationHistory.set(sessionId, newHistory);
+
+      const elapsed = (Date.now() - startTime) / 1000;
+      const ragLog = `RAG源=${ragSources.length}, 知識庫長度=${ragContext ? ragContext.length : 0}`;
+      console.log(
+        `[性能] session=${sessionId}, 模型=claude-3-haiku, 耗時=${elapsed.toFixed(2)}s, 字數=${aiResponse.length}, ${ragLog}`
+      );
 
       res.write("data: [完成]\n\n");
       return res.end();
@@ -212,24 +252,23 @@ app.post("/api/translate", async (req, res) => {
 
     console.log(`[翻譯] ${model}: ${sourceLanguage} -> ${targetLanguage}: ${text.slice(0, 100)}...`);
 
-    const translatedText = await translate(
+    const result = await translateGraph.invoke({
       text,
       sourceLanguage,
       targetLanguage,
-      null,
       model
-    );
+    });
 
     const elapsed = (Date.now() - startTime) / 1000;
 
     return res.json({
       success: true,
       original: text,
-      translated: translatedText,
+      translated: result.translatedText,
       source_language: sourceLanguage,
       target_language: targetLanguage,
       model,
-      terminology_count: Object.keys(terminologyMapper.getAllMappings()).length,
+      terminology_count: result.terminologyCount,
       elapsed_ms: Math.round(elapsed * 1000)
     });
   } catch (error) {
@@ -250,14 +289,14 @@ app.post("/api/detect", async (req, res) => {
 
     console.log(`[檢測] ${model}: 文本: ${text.slice(0, 100)}...`);
 
-    const result = await detectLanguageAndMood(text, model);
+    const result = await detectGraph.invoke({ text, model });
     const elapsed = (Date.now() - startTime) / 1000;
 
     return res.json({
       success: true,
       original: text,
-      detected_language: result.detected_language,
-      tone_mood: result.tone_mood,
+      detected_language: result.detectedLanguage,
+      tone_mood: result.toneMood,
       model,
       elapsed_ms: Math.round(elapsed * 1000)
     });
@@ -268,64 +307,54 @@ app.post("/api/detect", async (req, res) => {
 });
 
 app.get("/api/terminology", (_req, res) => {
-  try {
-    const mappings = terminologyMapper.getAllMappings();
-    return res.json({
-      success: true,
-      mappings,
-      count: Object.keys(mappings).length
-    });
-  } catch (error) {
-    return res.status(500).json({ error: String(error) });
-  }
+  return terminologyGraph
+    .invoke({ action: "get" })
+    .then((result: any) =>
+      res.json({
+        success: true,
+        mappings: result.mappings || {},
+        count: Object.keys(result.mappings || {}).length
+      })
+    )
+    .catch((error: any) => res.status(500).json({ error: String(error) }));
 });
 
 app.post("/api/terminology", (req, res) => {
-  try {
-    const original = (req.body?.original || "").trim();
-    const translated = (req.body?.translated || "").trim();
+  const original = (req.body?.original || "").trim();
+  const translated = (req.body?.translated || "").trim();
 
-    if (!original || !translated) {
-      return res.status(400).json({ error: "原文和翻譯不能為空" });
-    }
-
-    terminologyMapper.addTerm(original, translated);
-
-    return res.json({
-      success: true,
-      message: `已新增: ${original} -> ${translated}`,
-      mappings: terminologyMapper.getAllMappings()
+  return terminologyGraph
+    .invoke({ action: "add", original, translated })
+    .then((result: any) =>
+      res.json({
+        success: true,
+        message: result.message,
+        mappings: result.mappings || {}
+      })
+    )
+    .catch((error: any) => {
+      console.log(`專有名詞更新錯誤: ${error}`);
+      return res.status(400).json({ error: String(error.message || error) });
     });
-  } catch (error) {
-    console.log(`專有名詞更新錯誤: ${error}`);
-    return res.status(500).json({ error: String(error) });
-  }
 });
 
 app.delete("/api/terminology", (req, res) => {
-  try {
-    const original = (req.body?.original || "").trim();
-    if (!original) {
-      return res.status(400).json({ error: "專有名詞不能為空" });
-    }
+  const original = (req.body?.original || "").trim();
 
-    const mappings = terminologyMapper.getAllMappings();
-    if (!Object.prototype.hasOwnProperty.call(mappings, original)) {
-      return res.status(404).json({ error: "專有名詞不存在" });
-    }
-
-    delete mappings[original];
-    terminologyMapper.overwriteMappings(mappings);
-
-    return res.json({
-      success: true,
-      message: `已刪除: ${original}`,
-      mappings: terminologyMapper.getAllMappings()
+  return terminologyGraph
+    .invoke({ action: "delete", original })
+    .then((result: any) =>
+      res.json({
+        success: true,
+        message: result.message,
+        mappings: result.mappings || {}
+      })
+    )
+    .catch((error: any) => {
+      const statusCode = error.statusCode || 500;
+      console.log(`刪除專有名詞錯誤: ${error}`);
+      return res.status(statusCode).json({ error: String(error.message || error) });
     });
-  } catch (error) {
-    console.log(`刪除專有名詞錯誤: ${error}`);
-    return res.status(500).json({ error: String(error) });
-  }
 });
 
 app.listen(port, "0.0.0.0", () => {
