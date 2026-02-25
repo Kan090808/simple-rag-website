@@ -1,231 +1,76 @@
-# Bedrock Claude Agent - AWS S3 RAG 系統
+# RAG 問答機器人
 
-支持文字、圖片、System Prompt 和 RAG（檢索增強生成）的 AWS Bedrock Claude Agent 系統。
+純前端、無後端的 RAG（檢索增強生成）問答工具。  
+透過 **OpenRouter API** 呼叫 `amazon/nova-lite-v1`，所有資料僅存於瀏覽器 `localStorage`，無需安裝任何依賴。
 
-## 功能特性
+## 功能
 
-- ✅ 支持文字和圖片輸入
-- ✅ 自定義 System Prompt
-- ✅ AWS S3 RAG 文件檢索
-- ✅ 支持多個 S3 文件來源
-- ✅ Web 介面
-- ✅ 對話歷史管理
+- 🔑 OpenRouter API Key 設定（存於 localStorage）
+- 📄 上傳本地知識文件（.txt / .md / .csv / .json / .html）
+- 🔍 自動 TF-IDF + 關鍵字 Boost 檢索相關片段
+- 💬 多輪對話、顯示引用來源
+- 🗑 清除對話 session
 
 ## 系統要求
 
-- Node.js 18+（TypeScript 版本）
-- AWS 憑證配置（AWS CLI 或環境變數）
-- AWS Bedrock 和 S3 訪問權限
+- 無需安裝任何套件
+- 任何現代瀏覽器（Chrome / Edge / Firefox / Safari）
+- 一組 [OpenRouter](https://openrouter.ai) API Key
 
-## 安裝依賴
+## 使用方式
 
-```bash
-npm install
-```
+### 開啟工具
 
-## 運行方式（NestJS）
-
-網頁應用提供友好的用戶界面，支持文字、圖片輸入和實時對話。
+直接用瀏覽器開啟 `templates/index.html` 即可，無需伺服器：
 
 ```bash
-npm run dev
+open templates/index.html
 ```
 
-打包後啟動：
+或直接把檔案拖曳到瀏覽器視窗。
 
-```bash
-npm run build
-npm start
-```
+若需要透過 HTTP 提供服務（例如部署至靜態主機），只需把 `templates/index.html` 放到任何靜態伺服器即可。
 
-訪問 `http://localhost:5001` 打開網頁介面。
+### 設定 API Key
 
-**功能：**
-- 文字對話
-- 圖片上傳和分析
-- 對話歷史
-- RAG 文件自動檢索
+1. 至 [openrouter.ai/keys](https://openrouter.ai/keys) 取得 API Key
+2. 貼入左側「API 設定」欄位
+3. 點擊「儲存 Key」，Key 會存入瀏覽器 `localStorage`
 
-## 配置說明
+### 上傳知識文件
 
-### 網頁應用（NestJS + TypeScript）
+1. 點擊左側「上傳知識文件」區塊，或直接拖曳文件進去
+2. 支援格式：`.txt` `.md` `.csv` `.json` `.html`
+3. 文件會分塊並存入 `localStorage`，重新整理後仍保留
+4. 可隨時點× 移除個別文件
 
-編輯 `src/constants.ts` 中的 S3 RAG 配置：
+### 開始提問
 
-```ts
-export const S3_RAG_SOURCES = [
-  {
-    bucket: "bedrock.biatalk.cc",
-    keys: ["1113.txt", "1205.txt"]
-  }
-];
-```
+在底部輸入框輸入問題，按 **Enter** 送出（**Shift+Enter** 換行）。  
+機器人會自動從已載入文件中檢索相關內容並回答，回答下方顯示引用來源。
 
-**支持的配置方式：**
+按右上角 **清除對話** 重置 session。
 
-1. **指定具體文件**（推薦）：
-   ```ts
-   {"bucket": "bucket-name", "keys": ["file1.txt", "file2.txt"]}
-   ```
-
-2. **按前綴列出**：
-   ```ts
-   {"bucket": "bucket-name", "prefix": "path/"}
-   ```
-
-3. **多個來源**：
-   ```ts
-   export const S3_RAG_SOURCES = [
-       {"bucket": "bucket1", "keys": ["file1.txt"]},
-       {"bucket": "bucket2", "prefix": "docs/"},
-   ]
-   ```
-
-## 環境配置
-
-### AWS 憑證
-
-確保 AWS 憑證已正確配置：
-
-**選項 1: AWS CLI 配置**
-```bash
-aws configure
-```
-
-**選項 2: 環境變數**
-```bash
-export AWS_ACCESS_KEY_ID=your_key
-export AWS_SECRET_ACCESS_KEY=your_secret
-export AWS_DEFAULT_REGION=ap-northeast-1
-```
-
-## 項目架構
-
-本項目採用**功能模組化架構**，按業務功能組織代碼，提高代碼可維護性和擴展性。
-
-### 架構圖
+## 專案結構
 
 ```
-src/
-├── app.module.ts                 # NestJS 主模組
-├── clearGraph.ts                 # 清除對話歷史
-│
-├── core/                          # ⭐ 核心配置層
-│   ├── aws.ts                    # AWS 客戶端初始化（Bedrock、S3）
-│   ├── cache.ts                  # S3 內容快取管理
-│   ├── constants.ts              # 全局常數配置
-│   └── main.ts                   # 應用啟動入口
-│
-├── modules/                       # ⭐ 功能模組（按業務功能划分）
-│   ├── chat/                     # 聊天功能
-│   │   ├── chat.ts              # 聊天處理邏輯
-│   │   └── chatGraph.ts         # 聊天流程圖
-│   │
-│   ├── rag/                      # RAG（檢索增強生成）
-│   │   └── rag.ts               # RAG 搜索和檢索邏輯
-│   │
-│   ├── translate/                # 翻譯和術語映射
-│   │   ├── translate.ts         # 翻譯和術語處理
-│   │   ├── translateGraph.ts    # 翻譯流程圖
-│   │   ├── terminologyGraph.ts  # 術語映射流程圖
-│   │   └── terminology_mapping.json  # 術語對照表
-│   │
-│   ├── health/                   # 健康檢查
-│   │   └── healthGraph.ts       # 健康檢查流程圖
-│   │
-│   └── process/                  # 統一流程處理（翻譯+檢測）
-│       ├── processGraph.ts      # 主流程圖
-│       └── detect.ts            # 語言和情緒檢測邏輯
-│
-├── controllers/                   # ⭐ 控制器層（API 路由）
-│   └── app.controller.ts         # HTTP 端點處理
-│
-└── services/                      # ⭐ 服務層（業務邏輯協調）
-    └── graph.service.ts         # 圖表服務（調度各模組）
+templates/
+└── index.html    # 完整的單頁應用（HTML + CSS + JS，零依賴）
 ```
-
-### 架構特點
-
-#### 1. 分層設計
-- **core/** - 跨模組的基礎設施（AWS 配置、常數、快取）
-- **modules/** - 獨立的業務功能模組
-- **controllers/** - HTTP API 入口
-- **services/** - 業務邏輯協調者
-
-#### 2. 功能模組化
-- **chat** - 聊天相關的所有代碼
-- **rag** - RAG 檢索相關的所有代碼
-- **translate** - 翻譯和術語映射
-- **process** - 統一處理流程（集成翻譯和語言/情緒檢測功能）
-- **health** - 系統健康檢查
-
-#### 3. 易於擴展
-添加新功能時，只需在 `modules/` 中創建新文件夾：
-
-```
-modules/
-├── ...
-├── newfeature/              # 新功能模組
-│   ├── newfeature.ts        # 功能實現
-│   └── newfeatureGraph.ts   # 流程定義
-└── ...
-```
-
-### 導入示例
-
-**模組內部導入：**
-```typescript
-// modules/chat/chatGraph.ts
-import { searchRelevantContent } from "../rag/rag";
-```
-
-**導入核心文件：**
-```typescript
-// modules/chat/chat.ts
-import { bedrockRuntimeClient } from "../../core/aws";
-```
-
-**導入服務：**
-```typescript
-// controllers/app.controller.ts
-import { GraphService } from "../services/graph.service";
-```
-
-## 常見問題
-
-### 1. AWS 認證錯誤
-
-**解決：** 檢查 AWS 憑證配置
-```bash
-aws sts get-caller-identity
-```
-
-### 2. S3 訪問拒絕
-
-**解決：** 確保 IAM 用戶有 S3 和 Bedrock 訪問權限
-
-## 使用示例
-
-### 網頁應用例子
-
-1. 訪問 `http://localhost:5001`
-2. 在文字框輸入問題
-3. 點擊「發送」
-4. 查看 AI 回應（會自動引用 S3 RAG 文件內容）
 
 ## 技術棧
 
-- **後端框架**: NestJS (platform-express)
-- **流程編排**: LangGraph (JS)
-- **AI 模型**: Claude 3 Haiku (Bedrock)
-- **文件存儲**: AWS S3
-- **RAG**: AWS Knowledge Base / S3
-- **語言**: TypeScript
+- **模型**: `amazon/nova-lite-v1`（透過 OpenRouter API）
+- **檢索**: 客戶端 TF-IDF cosine similarity + 關鍵字 Boost
+- **儲存**: 瀏覽器 `localStorage`（API Key、文件、對話歷史）
+- **依賴**: 純原生 HTML / CSS / JavaScript，零 npm 套件
+
+## 注意事項
+
+- `localStorage` 容量約 5–10 MB，上傳大量文件時可能觸及上限
+- 所有資料僅存於本地瀏覽器，不會上傳至任何伺服器（除 OpenRouter API 呼叫）
+- API Key 以明文存於 `localStorage`，請勿在公用裝置使用
 
 ## 許可證
 
 MIT License
-
-## 支持
-
-如有問題，請檢查 AWS 配置和依賴安裝。
