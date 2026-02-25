@@ -3,584 +3,155 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAG 問答機器人</title>
+  <title>智慧記憶助理</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     :root {
-      --bg:        #0f1117;
-      --surface:   #1a1d27;
-      --panel:     #21253a;
-      --border:    #2e3350;
-      --accent:    #6c63ff;
-      --accent2:   #a78bfa;
-      --text:      #e2e8f0;
-      --muted:     #8892a4;
-      --success:   #4ade80;
-      --danger:    #f87171;
-      --radius:    10px;
-      --shadow:    0 4px 24px rgba(0,0,0,.4);
+      --bg:       #0d0f18;
+      --surface:  #161927;
+      --panel:    #1e2235;
+      --card:     #242840;
+      --border:   #2c3154;
+      --accent:   #6c63ff;
+      --accent2:  #a78bfa;
+      --teal:     #2dd4bf;
+      --green:    #4ade80;
+      --yellow:   #fbbf24;
+      --red:      #f87171;
+      --text:     #e2e8f0;
+      --muted:    #8892a4;
+      --radius:   10px;
     }
-
-    html, body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    /* ─── LAYOUT ─────────────────────────────────── */
-    #app {
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      grid-template-rows: 100vh;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    /* ─── LEFT PANEL ─────────────────────────────── */
-    #sidebar {
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-      overflow-y: auto;
-    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.6; }
+    #app { display: grid; grid-template-columns: 320px 1fr; height: 100vh; overflow: hidden; }
+    #sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
     #sidebar::-webkit-scrollbar { width: 4px; }
-    #sidebar::-webkit-scrollbar-track { background: transparent; }
     #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-
-    .sidebar-header {
-      padding: 20px 18px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .sidebar-header h1 {
-      font-size: 17px;
-      font-weight: 700;
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-bottom: 2px;
-    }
-    .sidebar-header p {
-      color: var(--muted);
-      font-size: 11px;
-    }
-
-    .section {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-    }
-    .section-title {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-
-    /* API Key */
+    .sidebar-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .sidebar-header h1 { font-size: 16px; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .sidebar-header p { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 10px; }
     .input-wrap { position: relative; }
-    .input-wrap input {
-      width: 100%;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      font-size: 13px;
-      padding: 8px 36px 8px 10px;
-      outline: none;
-      transition: border-color .2s;
-    }
+    .input-wrap input { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 13px; padding: 8px 36px 8px 10px; outline: none; }
     .input-wrap input:focus { border-color: var(--accent); }
     .input-wrap input::placeholder { color: var(--muted); }
-    .eye-btn {
-      position: absolute;
-      right: 8px; top: 50%;
-      transform: translateY(-50%);
-      background: none; border: none;
-      cursor: pointer; color: var(--muted);
-      display: flex; align-items: center;
-      transition: color .2s;
-    }
+    .eye-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--muted); display: flex; align-items: center; }
     .eye-btn:hover { color: var(--text); }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: none;
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
-      padding: 8px 14px;
-      transition: opacity .15s, transform .1s;
-    }
-    .btn:hover { opacity: .88; }
-    .btn:active { transform: scale(.97); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 13px; font-weight: 500; padding: 8px 14px; font-family: inherit; }
+    .btn:hover { opacity: .85; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-ghost {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
+    .btn-ghost { background: var(--panel); border: 1px solid var(--border); color: var(--text); }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
     .btn-full { width: 100%; margin-top: 8px; }
-
-    .save-status {
-      font-size: 11px;
-      color: var(--success);
-      margin-top: 5px;
-      min-height: 14px;
-    }
-
-    /* Drop zone */
-    #drop-zone {
-      border: 2px dashed var(--border);
-      border-radius: var(--radius);
-      padding: 18px 12px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color .2s, background .2s;
-      color: var(--muted);
-    }
-    #drop-zone:hover, #drop-zone.drag-over {
-      border-color: var(--accent);
-      background: rgba(108,99,255,.07);
-      color: var(--text);
-    }
-    #drop-zone svg { margin-bottom: 6px; }
-    #drop-zone p { font-size: 12px; }
-    #drop-zone span { font-size: 11px; color: var(--muted); }
-    #file-input { display: none; }
-
-    /* Doc list */
-    #doc-list {
-      overflow-y: auto;
-      padding: 10px 18px 14px;
-      min-height: 80px;
-    }
-    #doc-list::-webkit-scrollbar { width: 4px; }
-    #doc-list::-webkit-scrollbar-track { background: transparent; }
-    #doc-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-
-    .doc-title {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .doc-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 10px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 6px;
-      transition: border-color .2s;
-    }
-    .doc-item:hover { border-color: var(--accent); }
-    .doc-icon { font-size: 16px; flex-shrink: 0; }
-    .doc-info { flex: 1; min-width: 0; }
-    .doc-name {
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .doc-meta { font-size: 10px; color: var(--muted); }
-    .doc-del {
-      background: none;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 2px;
-      border-radius: 4px;
-      transition: color .2s;
-      display: flex;
-      align-items: center;
-    }
-    .doc-del:hover { color: var(--danger); }
-
-    .empty-docs {
-      color: var(--muted);
-      font-size: 12px;
-      text-align: center;
-      padding: 10px 0;
-    }
-
-    /* ─── SYSTEM PROMPT TEXTAREA ────────────────── */
-    .prompt-textarea {
-      width: 100%;
-      min-height: 100px;
-      max-height: 220px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      font-size: 12px;
-      font-family: inherit;
-      line-height: 1.6;
-      padding: 8px 10px;
-      resize: vertical;
-      outline: none;
-      overflow-y: auto;
-      transition: border-color .2s;
-    }
-    .prompt-textarea:focus { border-color: var(--accent); }
-    .prompt-textarea::placeholder { color: var(--muted); }
-    .prompt-hint {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 5px;
-      line-height: 1.5;
-    }
-    .prompt-hint code {
-      background: rgba(108,99,255,.15);
-      border: 1px solid rgba(108,99,255,.3);
-      border-radius: 3px;
-      padding: 0 4px;
-      font-size: 10px;
-      color: var(--accent2);
-    }
-    .prompt-btn-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .prompt-saved {
-      font-size: 11px;
-      color: var(--success);
-      margin-top: 5px;
-      min-height: 14px;
-    }
-
-    /* ─── MAIN CHAT AREA ─────────────────────────── */
-    #main {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    #chat-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--surface);
-    }
-    #chat-header .title {
-      font-size: 15px;
-      font-weight: 600;
-    }
-    #chat-header .subtitle {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 1px;
-    }
-    .header-actions { display: flex; gap: 8px; }
-
-    /* Messages */
-    #messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
+    .save-status { font-size: 11px; color: var(--green); margin-top: 5px; min-height: 14px; }
+    .model-select { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 13px; padding: 8px 10px; outline: none; cursor: pointer; }
+    .model-select:focus { border-color: var(--accent); }
+    .model-desc { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+    #memory-section { flex: 1; display: flex; flex-direction: column; padding: 14px 16px 16px; min-height: 0; }
+    .memory-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .memory-count { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .memory-actions { display: flex; gap: 5px; }
+    #memory-list { flex: 1; overflow-y: auto; min-height: 60px; }
+    #memory-list::-webkit-scrollbar { width: 3px; }
+    #memory-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .memory-empty { color: var(--muted); font-size: 12px; text-align: center; padding: 16px 0; }
+    .mem-item { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+    .mem-item:hover { border-color: var(--accent); }
+    .mem-item-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .mem-cat { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 20px; flex-shrink: 0; }
+    .cat-preference { background: rgba(108,99,255,.2); color: var(--accent2); }
+    .cat-habit { background: rgba(45,212,191,.2); color: var(--teal); }
+    .cat-requirement { background: rgba(251,191,36,.2); color: var(--yellow); }
+    .cat-identity { background: rgba(74,222,128,.2); color: var(--green); }
+    .cat-knowledge { background: rgba(251,146,60,.2); color: var(--red); }
+    .mem-btns { margin-left: auto; display: flex; gap: 3px; flex-shrink: 0; }
+    .mem-btn { background: none; border: none; cursor: pointer; color: var(--muted); padding: 2px 4px; border-radius: 4px; display: flex; align-items: center; }
+    .mem-btn:hover { color: var(--text); }
+    .mem-btn.del:hover { color: var(--red); }
+    .mem-content { font-size: 12px; color: var(--text); line-height: 1.5; }
+    .mem-date { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; width: 440px; max-width: 92vw; }
+    .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+    .modal label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+    .modal select, .modal textarea { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 13px; padding: 8px 10px; outline: none; font-family: inherit; margin-bottom: 12px; }
+    .modal select:focus, .modal textarea:focus { border-color: var(--accent); }
+    .modal textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    #main { display: flex; flex-direction: column; overflow: hidden; }
+    #chat-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface); flex-shrink: 0; }
+    .header-left .title { font-size: 15px; font-weight: 600; }
+    .header-left .subtitle { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .header-right { display: flex; gap: 8px; align-items: center; }
+    .extracting-badge { display: none; align-items: center; gap: 5px; font-size: 11px; color: var(--teal); background: rgba(45,212,191,.1); border: 1px solid rgba(45,212,191,.25); border-radius: 20px; padding: 3px 10px; }
+    .extracting-badge.show { display: flex; }
+    .ext-dot { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:.3}50%{opacity:1} }
+    #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
     #messages::-webkit-scrollbar { width: 5px; }
-    #messages::-webkit-scrollbar-track { background: transparent; }
     #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-
-    .welcome {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      flex: 1;
-      gap: 12px;
-      color: var(--muted);
-      text-align: center;
-      padding: 40px 0;
-    }
-    .welcome .icon { font-size: 48px; }
+    .welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 10px; color: var(--muted); text-align: center; padding: 40px 20px; }
+    .welcome .icon { font-size: 52px; }
     .welcome h2 { font-size: 18px; color: var(--text); }
-    .welcome p { font-size: 13px; max-width: 360px; }
-
-    .msg {
-      display: flex;
-      flex-direction: column;
-      max-width: 85%;
-    }
+    .welcome p { font-size: 13px; max-width: 340px; line-height: 1.7; }
+    .msg { display: flex; flex-direction: column; max-width: 88%; }
     .msg.user { align-self: flex-end; align-items: flex-end; }
     .msg.assistant { align-self: flex-start; align-items: flex-start; }
-
-    .msg-bubble {
-      padding: 12px 16px;
-      border-radius: 14px;
-      font-size: 14px;
-      line-height: 1.65;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .msg.user .msg-bubble {
-      background: var(--accent);
-      color: #fff;
-      border-bottom-right-radius: 4px;
-    }
-    .msg.assistant .msg-bubble {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-bottom-left-radius: 4px;
-    }
-    .msg-time {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 4px;
-      padding: 0 4px;
-    }
-
-    /* Sources badge */
-    .sources {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 6px;
-    }
-    .source-badge {
-      font-size: 10px;
-      background: rgba(108,99,255,.18);
-      border: 1px solid rgba(108,99,255,.35);
-      color: var(--accent2);
-      border-radius: 20px;
-      padding: 2px 8px;
-    }
-
-    /* Typing indicator */
-    .typing-bubble {
-      display: flex;
-      gap: 4px;
-      padding: 12px 16px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      border-bottom-left-radius: 4px;
-      width: fit-content;
-    }
-    .typing-dot {
-      width: 7px; height: 7px;
-      background: var(--muted);
-      border-radius: 50%;
-      animation: bounce 1.2s infinite;
-    }
+    .msg-bubble { padding: 11px 16px; border-radius: 14px; font-size: 14px; line-height: 1.7; word-break: break-word; }
+    .msg.user .msg-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.assistant .msg-bubble { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+    .cursor::after { content: '▍'; display: inline; animation: blink .7s infinite; }
+    @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+    .msg-bubble h1, .msg-bubble h2, .msg-bubble h3 { margin: 10px 0 4px; font-weight: 600; }
+    .msg-bubble h1 { font-size: 17px; }
+    .msg-bubble h2 { font-size: 15px; }
+    .msg-bubble h3 { font-size: 13px; }
+    .msg-bubble p { margin: 5px 0; }
+    .msg-bubble ul, .msg-bubble ol { padding-left: 20px; margin: 5px 0; }
+    .msg-bubble li { margin: 2px 0; }
+    .msg-bubble strong { font-weight: 700; }
+    .msg-bubble em { font-style: italic; }
+    .msg-bubble code { background: rgba(0,0,0,.3); border-radius: 4px; padding: 1px 5px; font-size: 12px; font-family: monospace; }
+    .msg-bubble pre { background: #0a0c14; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 8px 0; overflow-x: auto; }
+    .msg-bubble blockquote { border-left: 3px solid var(--accent); padding-left: 10px; color: var(--muted); margin: 6px 0; }
+    .msg-bubble a { color: var(--accent2); text-decoration: underline; }
+    .msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; padding: 0 4px; }
+    .msg-btn { font-size: 11px; background: rgba(108,99,255,.15); border: 1px solid rgba(108,99,255,.3); color: var(--accent2); border-radius: 6px; padding: 4px 10px; cursor: pointer; margin-top: 6px; display: inline-block; transition: all .2s; }
+    .msg-btn:hover { background: rgba(108,99,255,.25); border-color: rgba(108,99,255,.5); }
+    .typing-bubble { display: flex; gap: 4px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; border-bottom-left-radius: 4px; width: fit-content; }
+    .typing-dot { width: 7px; height: 7px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s infinite; }
     .typing-dot:nth-child(2) { animation-delay: .2s; }
     .typing-dot:nth-child(3) { animation-delay: .4s; }
-    @keyframes bounce {
-      0%, 80%, 100% { transform: translateY(0); opacity: .5; }
-      40%            { transform: translateY(-6px); opacity: 1; }
-    }
-
-    /* ─── DEBUG PANEL ────────────────────────────── */
-    .debug-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin-top: 7px;
-      background: none;
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      color: var(--muted);
-      font-size: 11px;
-      padding: 3px 10px;
-      cursor: pointer;
-      transition: border-color .2s, color .2s;
-      font-family: inherit;
-    }
-    .debug-toggle:hover { border-color: var(--accent2); color: var(--accent2); }
-    .debug-toggle.open  { border-color: var(--accent2); color: var(--accent2); background: rgba(167,139,250,.08); }
-
-    .debug-panel {
-      display: none;
-      margin-top: 8px;
-      background: #12141f;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      font-size: 12px;
-      max-width: 100%;
-    }
-    .debug-panel.open { display: block; }
-    .debug-section {
-      border-bottom: 1px solid var(--border);
-      padding: 10px 12px;
-    }
-    .debug-section:last-child { border-bottom: none; }
-    .debug-section-title {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .07em;
-      color: var(--accent2);
-      margin-bottom: 8px;
-    }
-    .debug-chunk {
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 10px;
-      margin-bottom: 6px;
-      background: var(--panel);
-    }
-    .debug-chunk:last-child { margin-bottom: 0; }
-    .debug-chunk-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-    }
-    .debug-chunk-name { color: var(--accent2); font-weight: 600; font-size: 11px; }
-    .debug-score {
-      font-size: 10px;
-      background: rgba(108,99,255,.2);
-      border: 1px solid rgba(108,99,255,.3);
-      border-radius: 10px;
-      color: var(--accent);
-      padding: 1px 7px;
-    }
-    .debug-chunk-text {
-      color: var(--muted);
-      white-space: pre-wrap;
-      word-break: break-all;
-      max-height: 120px;
-      overflow-y: auto;
-      font-size: 11px;
-      line-height: 1.5;
-    }
-    .debug-chunk-text::-webkit-scrollbar { width: 3px; }
-    .debug-chunk-text::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-    .debug-prompt-text {
-      color: var(--muted);
-      white-space: pre-wrap;
-      word-break: break-all;
-      max-height: 200px;
-      overflow-y: auto;
-      font-size: 11px;
-      line-height: 1.5;
-    }
-    .debug-prompt-text::-webkit-scrollbar { width: 3px; }
-    .debug-prompt-text::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-    .debug-no-chunks { color: var(--muted); font-size: 11px; }
-
-    /* ─── INPUT BAR ───────────────────────────────── */
-    #input-bar {
-      padding: 14px 20px;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .input-row {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
-    }
-    #user-input {
-      flex: 1;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      font-size: 14px;
-      line-height: 1.5;
-      padding: 10px 14px;
-      resize: none;
-      min-height: 44px;
-      max-height: 160px;
-      outline: none;
-      transition: border-color .2s;
-      font-family: inherit;
-    }
+    @keyframes bounce { 0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-6px);opacity:1} }
+    #input-bar { padding: 12px 20px 14px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+    .input-row { display: flex; gap: 10px; align-items: flex-end; }
+    #user-input { flex: 1; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 14px; line-height: 1.5; padding: 10px 14px; resize: none; min-height: 44px; max-height: 160px; outline: none; font-family: inherit; }
     #user-input:focus { border-color: var(--accent); }
     #user-input::placeholder { color: var(--muted); }
-    #send-btn {
-      width: 44px; height: 44px;
-      border-radius: var(--radius);
-      background: var(--accent);
-      border: none;
-      color: #fff;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: opacity .15s, transform .1s;
-    }
+    #send-btn { width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent); border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     #send-btn:hover { opacity: .85; }
-    #send-btn:active { transform: scale(.95); }
     #send-btn:disabled { opacity: .35; cursor: not-allowed; }
-
-    .input-hint {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 6px;
-      text-align: right;
-    }
-
-    /* Notification toast */
-    #toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 18px;
-      border-radius: 30px;
-      font-size: 13px;
-      box-shadow: var(--shadow);
-      transition: transform .3s ease;
-      z-index: 999;
-      pointer-events: none;
-    }
+    .input-hint { font-size: 11px; color: var(--muted); margin-top: 5px; text-align: right; }
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 9px 18px; border-radius: 30px; font-size: 13px; z-index: 300; }
     #toast.show { transform: translateX(-50%) translateY(0); }
-
-    /* ─── RESPONSIVE ──────────────────────────────── */
-    @media (max-width: 700px) {
-      #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-      #sidebar { max-height: 230px; overflow-y: auto; }
-    }
+    @media (max-width: 700px) { #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } #sidebar { max-height: 260px; } }
   </style>
 </head>
 <body>
 <div id="app">
-
-  <!-- ═══ LEFT SIDEBAR ═══ -->
   <aside id="sidebar">
     <div class="sidebar-header">
-      <h1>RAG 問答機器人</h1>
-      <p>基於文件的智慧問答 · OpenRouter</p>
+      <h1>🧠 智慧記憶助理</h1>
+      <p>記住你的一切 · 越用越了解你</p>
     </div>
-
-    <!-- API Key -->
     <div class="section">
       <div class="section-title">API 設定</div>
       <div class="input-wrap">
-        <input type="password" id="api-key-input" placeholder="貼上 OpenRouter API Key…" autocomplete="off" />
-        <button class="eye-btn" id="toggle-eye" title="顯示/隱藏">
-          <svg id="eye-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <input type="password" id="api-key-input" placeholder="OpenRouter API Key…" autocomplete="off" />
+        <button class="eye-btn" id="toggle-eye">
+          <svg id="eye-icon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
           </svg>
         </button>
@@ -588,69 +159,45 @@
       <button class="btn btn-primary btn-full" id="save-key-btn">儲存 Key</button>
       <div class="save-status" id="save-status"></div>
     </div>
-
-    <!-- System Prompt -->
     <div class="section">
-      <div class="section-title">系統提示詞</div>
-      <textarea class="prompt-textarea" id="prompt-input" spellcheck="false"></textarea>
-      <p class="prompt-hint"><code>{{context}}</code> 會在執行時被 RAG 檢索到的文件片段取代</p>
-      <div class="prompt-btn-row">
-        <button class="btn btn-primary btn-sm" id="save-prompt-btn" style="flex:1">儲存</button>
-        <button class="btn btn-ghost btn-sm" id="reset-prompt-btn">重設</button>
-      </div>
-      <div class="prompt-saved" id="prompt-saved"></div>
+      <div class="section-title">模型</div>
+      <select class="model-select" id="model-select"></select>
+      <div class="model-desc" id="model-desc"></div>
     </div>
-
-    <!-- Upload -->
-    <div class="section">
-      <div class="section-title">上傳知識文件</div>
-      <div id="drop-zone">
-        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
-        <p>拖曳或點擊上傳文件</p>
-        <span>支援所有文字檔案（.txt .md .log .csv .json .html …）</span>
+    <div id="memory-section">
+      <div class="memory-header">
+        <div class="memory-count" id="memory-count">記憶 · 0 條</div>
+        <div class="memory-actions">
+          <button class="btn btn-ghost btn-sm" id="add-mem-btn">+ 新增</button>
+          <button class="btn btn-ghost btn-sm" id="clear-mem-btn">清除</button>
+        </div>
       </div>
-      <input type="file" id="file-input" multiple accept="*" />
-    </div>
-
-    <!-- Doc list -->
-    <div id="doc-list">
-      <div class="doc-title">已載入文件</div>
-      <div id="doc-items"></div>
+      <div id="memory-list"></div>
     </div>
   </aside>
-
-  <!-- ═══ MAIN CHAT ═══ -->
   <main id="main">
     <div id="chat-header">
-      <div>
-        <div class="title">💬 RAG 問答</div>
-        <div class="subtitle">amazon/nova-lite-v1 · 基於您的文件回答</div>
+      <div class="header-left">
+        <div class="title">💬 對話</div>
+        <div class="subtitle" id="header-subtitle">設定 API Key 後即可開始</div>
       </div>
-      <div class="header-actions">
-        <button class="btn btn-ghost btn-sm" id="clear-btn">
-          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-            <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
-          </svg>
-          清除對話
-        </button>
+      <div class="header-right">
+        <div class="extracting-badge" id="extracting-badge">
+          <div class="ext-dot"></div>學習中…
+        </div>
+        <button class="btn btn-ghost btn-sm" id="clear-chat-btn">清除對話</button>
       </div>
     </div>
-
     <div id="messages">
       <div class="welcome" id="welcome-msg">
-        <div class="icon">🤖</div>
-        <h2>準備好回答您的問題</h2>
-        <p>請先在左側填寫 OpenRouter API Key，上傳知識文件後即可開始提問。</p>
+        <div class="icon">🧠</div>
+        <h2>你好，我會記住你</h2>
+        <p>每次對話後，我會自動學習你的偏好、習慣和要求。<br>越聊越了解你，提供越來越個人化的回答。</p>
       </div>
     </div>
-
     <div id="input-bar">
       <div class="input-row">
-        <textarea id="user-input" placeholder="輸入您的問題… (Enter 傳送，Shift+Enter 換行)" rows="1"></textarea>
+        <textarea id="user-input" placeholder="說些什麼… (Enter 送出，Shift+Enter 換行)" rows="1"></textarea>
         <button id="send-btn">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -661,566 +208,682 @@
     </div>
   </main>
 </div>
-
+<div class="modal-overlay" id="suggest-modal-overlay">
+  <div class="modal" style="width: 500px; max-height: 80vh; overflow-y: auto;">
+    <h3>💾 建議記憶</h3>
+    <p style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">選擇要記住的資訊：</p>
+    <div id="suggest-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="suggest-cancel-btn">取消</button>
+      <button class="btn btn-primary" id="suggest-save-btn">保存選中的記憶</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title">編輯記憶</h3>
+    <input type="hidden" id="modal-mem-id" />
+    <label>類別</label>
+    <select id="modal-cat">
+      <option value="preference">偏好</option>
+      <option value="habit">習慣</option>
+      <option value="requirement">要求 / 標準</option>
+      <option value="identity">個人資訊</option>
+      <option value="knowledge">知識 / 脈絡</option>
+    </select>
+    <label>內容</label>
+    <textarea id="modal-content" placeholder="記憶內容…"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modal-cancel-btn">取消</button>
+      <button class="btn btn-primary" id="modal-save-btn">儲存</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
-// ══════════════════════════════════════════════════
-//  CONFIG
-// ══════════════════════════════════════════════════
-const MODEL        = 'amazon/nova-lite-v1';
-const OPENROUTER   = 'https://openrouter.ai/api/v1/chat/completions';
-const CHUNK_SIZE   = 600;   // chars per chunk
-const CHUNK_OVERLAP= 100;
-const TOP_K        = 5;     // top chunks to inject
-const LS_KEY       = 'rag_api_key';
-const LS_DOCS      = 'rag_documents';
-const LS_HISTORY   = 'rag_chat_history';
-const LS_PROMPT    = 'rag_system_prompt';
+const MODELS = [
+  { id: "google/gemini-2.0-flash-001", name: "Gemini 2.0 Flash ⭐推薦", desc: "速度快、長上下文、記憶注入效果佳。" },
+  { id: "anthropic/claude-3.5-haiku", name: "Claude 3.5 Haiku ⭐推薦", desc: "對話體驗最佳，對記憶運用最自然。" },
+  { id: "anthropic/claude-3.5-sonnet", name: "Claude 3.5 Sonnet 🏆最強", desc: "頂級推理能力，回答品質最高。" },
+  { id: "deepseek/deepseek-r1", name: "DeepSeek R1 🧠思考", desc: "開源推理模型，顯示思考過程。" },
+  { id: "google/gemini-2.0-flash-thinking-exp:free", name: "Gemini Thinking 🧠思考", desc: "免費試用，顯示推理過程。" },
+  { id: "openai/gpt-4o-mini", name: "GPT-4o Mini", desc: "可靠穩定，速度品質平衡。" },
+  { id: "amazon/nova-lite-v1", name: "Amazon Nova Lite", desc: "輕量經濟型，成本最低。" },
+];
 
-// Default system prompt — {{context}} is replaced with RAG chunks at runtime
-const DEFAULT_SYSTEM_PROMPT =
-`你是一個精確、有幫助的問答助手。請根據以下提供的知識文件內容來回答使用者的問題。
-若問題在文件中找不到相關資訊，請誠實說明「文件中沒有相關資訊」，不要捏造資訊。
-回答請使用繁體中文，條理清晰。
+const DEFAULT_MODEL = "google/gemini-2.0-flash-001";
+const OPENROUTER = "https://openrouter.ai/api/v1/chat/completions";
+const LS_KEY = "smb_api_key";
+const LS_MODEL = "smb_model";
+const LS_MEMORIES = "smb_memories";
+const LS_HISTORY = "smb_history";
+const CAT_LABELS = { preference:"偏好", habit:"習慣", requirement:"要求", identity:"個人", knowledge:"知識" };
 
-{{context}}`;
+const SYSTEM_PROMPT = `你是一位擁有長期記憶、思維縝密的個人智慧助理。
 
-// ══════════════════════════════════════════════════
-//  STATE
-// ══════════════════════════════════════════════════
-let documents   = [];  // [{name, size, chunks:[string]}]
-let chatHistory = [];  // [{role, content}]
-let isLoading   = false;
+【你對這位使用者的了解】
+{memories}
 
-// ══════════════════════════════════════════════════
-//  INIT
-// ══════════════════════════════════════════════════
+【行為準則】
+1. 根據記憶中的偏好和習慣自動調整回答語氣、詳細程度和格式。
+2. 若記憶與使用者最新指示衝突，以最新指示為準。
+3. 提供具體、可執行的建議。
+4. 以繁體中文回答。
+5. 自然地體現你已記住使用者分享的新資訊。`;
+
+const SUGGEST_PROMPT = `請提議 5-8 條值得長期記住的使用者資訊，基於剛才的對話。
+
+提取規則：
+- 只提議明確、持久性的事實
+- 分類為：preference(偏好)、habit(習慣)、requirement(要求)、identity(個人)、knowledge(知識)
+- 優先提議有趣且有用的新資訊
+
+回應格式：**只回傳 JSON 陣列，無其他文字**
+
+例：[{"category":"preference","content":"喜歡簡潔回答"},{"category":"knowledge","content":"使用 React"}]
+
+User: {user}
+Assistant: {assistant}
+
+現在提議 5-8 條（只有JSON）：`;
+
+const CLASSIFY_PROMPT = `將以下內容分類到合適的記憶類別。只回傳 JSON，無其他文字。
+
+分類選項：preference(偏好)、habit(習慣)、requirement(要求)、identity(個人)、knowledge(知識)
+
+內容：{content}
+
+回應（只有JSON）：{"category":"...","content":"..."}`;
+
+let memories = [], chatHistory = [], isLoading = false;
+
 function init() {
+  buildModelSelector();
   loadApiKey();
-  loadSystemPrompt();
-  loadDocs();
+  loadMemories();
   loadHistory();
-  renderDocs();
+  renderMemories();
   renderHistory();
   bindEvents();
+  updateHeaderSubtitle();
 }
 
-// ══════════════════════════════════════════════════
-//  LOCAL STORAGE HELPERS
-// ══════════════════════════════════════════════════
-function loadApiKey() {
-  document.getElementById('api-key-input').value = localStorage.getItem(LS_KEY) || '';
+function buildModelSelector() {
+  const sel = document.getElementById("model-select");
+  for (const m of MODELS) {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.name;
+    sel.appendChild(opt);
+  }
+  const saved = localStorage.getItem(LS_MODEL) || DEFAULT_MODEL;
+  sel.value = saved;
+  updateModelDesc(saved);
 }
 
-function loadSystemPrompt() {
-  const saved = localStorage.getItem(LS_PROMPT);
-  document.getElementById('prompt-input').value = saved !== null ? saved : DEFAULT_SYSTEM_PROMPT;
+function updateModelDesc(id) {
+  const m = MODELS.find(x => x.id === id);
+  document.getElementById("model-desc").textContent = m ? m.desc : "";
 }
 
-function getSystemPrompt() {
-  const v = localStorage.getItem(LS_PROMPT);
-  return v !== null ? v : DEFAULT_SYSTEM_PROMPT;
-}
-
-function saveSystemPrompt() {
-  const v = document.getElementById('prompt-input').value;
-  localStorage.setItem(LS_PROMPT, v);
-  const el = document.getElementById('prompt-saved');
-  el.textContent = '✓ 已儲存';
-  setTimeout(() => { el.textContent = ''; }, 2000);
-}
-
-function resetSystemPrompt() {
-  localStorage.removeItem(LS_PROMPT);
-  document.getElementById('prompt-input').value = DEFAULT_SYSTEM_PROMPT;
-  const el = document.getElementById('prompt-saved');
-  el.textContent = '✓ 已重設為預設值';
-  setTimeout(() => { el.textContent = ''; }, 2000);
-}
-
+function getModel() { return document.getElementById("model-select").value || DEFAULT_MODEL; }
+function loadApiKey() { document.getElementById("api-key-input").value = localStorage.getItem(LS_KEY) || ""; }
 function saveApiKey() {
-  const k = document.getElementById('api-key-input').value.trim();
-  if (!k) { showToast('請先填寫 API Key'); return; }
+  const k = document.getElementById("api-key-input").value.trim();
+  if (!k) { showToast("請先填寫 API Key"); return; }
   localStorage.setItem(LS_KEY, k);
-  const s = document.getElementById('save-status');
-  s.textContent = '✓ 已儲存';
-  setTimeout(() => { s.textContent = ''; }, 2000);
+  document.getElementById("save-status").textContent = "✓ 已儲存";
+  updateHeaderSubtitle();
+  setTimeout(() => { document.getElementById("save-status").textContent = ""; }, 2000);
+}
+function getApiKey() { return localStorage.getItem(LS_KEY) || ""; }
+
+function loadMemories() { try { memories = JSON.parse(localStorage.getItem(LS_MEMORIES)) || []; } catch { memories = []; } }
+function saveMemoriesStore() { try { localStorage.setItem(LS_MEMORIES, JSON.stringify(memories)); } catch { showToast("⚠ localStorage 空間不足"); } }
+function loadHistory() { try { chatHistory = JSON.parse(localStorage.getItem(LS_HISTORY)) || []; } catch { chatHistory = []; } }
+function saveHistory() { try { localStorage.setItem(LS_HISTORY, JSON.stringify(chatHistory)); } catch {} }
+
+function addMemory(category, content) {
+  const now = Date.now();
+  memories.push({ id: now + "-" + Math.random().toString(36).slice(2), category, content, createdAt: now, updatedAt: now });
+  saveMemoriesStore();
+  renderMemories();
+  updateHeaderSubtitle();
 }
 
-function getApiKey() {
-  return localStorage.getItem(LS_KEY) || '';
+function updateMemory(id, category, content) {
+  const m = memories.find(x => x.id === id);
+  if (!m) return;
+  m.category = category;
+  m.content = content;
+  m.updatedAt = Date.now();
+  saveMemoriesStore();
+  renderMemories();
 }
 
-function loadDocs() {
-  try { documents = JSON.parse(localStorage.getItem(LS_DOCS)) || []; }
-  catch { documents = []; }
+function deleteMemory(id) {
+  memories = memories.filter(x => x.id !== id);
+  saveMemoriesStore();
+  renderMemories();
+  updateHeaderSubtitle();
 }
 
-function saveDocs() {
-  try { localStorage.setItem(LS_DOCS, JSON.stringify(documents)); }
-  catch { showToast('⚠ localStorage 空間不足，文件可能未完整儲存'); }
+function clearMemories() {
+  memories = [];
+  saveMemoriesStore();
+  renderMemories();
+  updateHeaderSubtitle();
+  showToast("記憶已清除");
 }
 
-function loadHistory() {
-  try { chatHistory = JSON.parse(localStorage.getItem(LS_HISTORY)) || []; }
-  catch { chatHistory = []; }
-}
-
-function saveHistory() {
-  try { localStorage.setItem(LS_HISTORY, JSON.stringify(chatHistory)); }
-  catch { /* ignore */ }
-}
-
-// ══════════════════════════════════════════════════
-//  RAG: CHUNKING
-// ══════════════════════════════════════════════════
-function chunkText(text) {
-  const chunks = [];
-  const clean = text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
-  let i = 0;
-  while (i < clean.length) {
-    chunks.push(clean.slice(i, i + CHUNK_SIZE));
-    i += CHUNK_SIZE - CHUNK_OVERLAP;
+function buildMemoryString() {
+  if (!memories.length) return "（尚未記錄任何資訊）";
+  const groups = {};
+  for (const m of memories) {
+    if (!groups[m.category]) groups[m.category] = [];
+    groups[m.category].push(m.content);
   }
-  return chunks;
+  return Object.entries(groups).map(([cat, items]) =>
+    "[" + (CAT_LABELS[cat] || cat) + "]\n" + items.map(i => "• " + i).join("\n")
+  ).join("\n\n");
 }
 
-// ══════════════════════════════════════════════════
-//  RAG: RETRIEVAL (TF-IDF + keyword boost)
-// ══════════════════════════════════════════════════
-function tokenize(text) {
-  return text.toLowerCase()
-    .replace(/[^\u4e00-\u9fa5a-z0-9\s]/g, ' ')
-    .split(/\s+/).filter(t => t.length > 0);
-}
-
-function buildTF(tokens) {
-  const tf = {};
-  for (const t of tokens) tf[t] = (tf[t] || 0) + 1;
-  const total = tokens.length || 1;
-  for (const t in tf) tf[t] /= total;
-  return tf;
-}
-
-function cosineSim(tfA, tfB) {
-  let dot = 0, magA = 0, magB = 0;
-  for (const t in tfA) { magA += tfA[t] ** 2; if (tfB[t]) dot += tfA[t] * tfB[t]; }
-  for (const t in tfB) magB += tfB[t] ** 2;
-  return (magA && magB) ? dot / (Math.sqrt(magA) * Math.sqrt(magB)) : 0;
-}
-
-function keywordBoost(queryTokens, chunk) {
-  const lower = chunk.toLowerCase();
-  let hits = 0;
-  for (const t of queryTokens) if (t.length > 1 && lower.includes(t)) hits++;
-  return queryTokens.length ? hits / queryTokens.length : 0;
-}
-
-function retrieveChunks(query) {
-  if (!documents.length) return [];
-  const qTokens = tokenize(query);
-  const qTF     = buildTF(qTokens);
-  const scored  = [];
-
-  for (const doc of documents) {
-    for (const chunk of doc.chunks) {
-      const cTF  = buildTF(tokenize(chunk));
-      const sim  = cosineSim(qTF, cTF) * 0.6 + keywordBoost(qTokens, chunk) * 0.4;
-      scored.push({ docName: doc.name, chunk, sim });
-    }
-  }
-
-  scored.sort((a, b) => b.sim - a.sim);
-  const top = scored.slice(0, TOP_K);
-
-  // Fallback: if all scores are 0 (e.g. file has no tokenisable text),
-  // inject the first chunk from every document so the model always sees something.
-  if (top.length === 0 || top[0].sim === 0) {
-    return documents.map(doc => ({ docName: doc.name, chunk: doc.chunks[0] || '', sim: 0 }));
-  }
-
-  return top;
-}
-
-// ══════════════════════════════════════════════════
-//  OPENROUTER API CALL
-// ══════════════════════════════════════════════════
-async function callLLM(messages) {
+async function callLLMStream(messages, onChunk) {
   const apiKey = getApiKey();
-  if (!apiKey) return { error: '請先設定並儲存 OpenRouter API Key。' };
-
+  if (!apiKey) return { error: "請先設定 API Key" };
   try {
     const resp = await fetch(OPENROUTER, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': location.href,
-        'X-Title': 'RAG Bot'
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "HTTP-Referer": location.href,
+        "X-Title": "Smart Memory Bot",
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: getModel(),
         messages,
-        temperature: 0.3,
-        max_tokens: 2048
-      })
+        temperature: 0.7,
+        max_tokens: 2048,
+        stream: true,
+      }),
     });
-
     if (!resp.ok) {
       const body = await resp.text();
-      return { error: `API 錯誤 (${resp.status}): ${body}` };
+      return { error: "API 錯誤 (" + resp.status + "): " + body };
     }
-    const data = await resp.json();
-    return { content: data.choices?.[0]?.message?.content || '（無回應）' };
-  } catch (e) {
-    return { error: `網路錯誤: ${e.message}` };
-  }
-}
-
-// ══════════════════════════════════════════════════
-//  SEND MESSAGE
-// ══════════════════════════════════════════════════
-async function sendMessage() {
-  if (isLoading) return;
-  const input = document.getElementById('user-input');
-  const query = input.value.trim();
-  if (!query) return;
-  if (!getApiKey()) { showToast('⚠ 請先填寫並儲存 API Key'); return; }
-
-  input.value = '';
-  autoResize(input);
-  isLoading = true;
-  document.getElementById('send-btn').disabled = true;
-
-  // Hide welcome screen
-  const welcome = document.getElementById('welcome-msg');
-  if (welcome) welcome.style.display = 'none';
-
-  // Add user message to history and render
-  chatHistory.push({ role: 'user', content: query });
-  appendMessage('user', query);
-
-  // Retrieve relevant document chunks
-  const hits    = retrieveChunks(query);
-  const sources = [...new Set(hits.map(h => h.docName))];
-  const context = hits.length
-    ? hits.map(h => `[文件: ${h.docName}]\n${h.chunk}`).join('\n\n---\n\n')
-    : '';
-
-  // Build system prompt (duplicated twice to boost non-reasoning model instruction following)
-  const userPromptTemplate = getSystemPrompt();
-  const contextBlock = documents.length
-    ? (context
-        ? `=== 相關文件片段 ===\n${context}\n=== 文件片段結束 ===`
-        : '（本次查詢未找到相關文件片段，請根據您的知識回答）')
-    : '（未載入任何文件，請根據您的知識回答）';
-  const systemPromptOnce = userPromptTemplate.includes('{{context}}')
-    ? userPromptTemplate.replace('{{context}}', contextBlock)
-    : `${userPromptTemplate}\n\n${contextBlock}`;
-  const systemPrompt = `${systemPromptOnce}\n\n${systemPromptOnce}`;
-
-  // Show typing animation
-  const typingId = showTyping();
-
-  // Call the LLM with full conversation context
-  const result = await callLLM([
-    { role: 'system', content: systemPrompt },
-    ...chatHistory
-  ]);
-
-  removeTyping(typingId);
-
-  // Build debug info for the panel
-  const debugInfo = {
-    hits,
-    systemPrompt,
-    model: MODEL,
-    totalChunks: documents.reduce((s, d) => s + d.chunks.length, 0)
-  };
-
-  if (result.error) {
-    const errMsg = `❌ ${result.error}`;
-    chatHistory.push({ role: 'assistant', content: errMsg });
-    appendMessage('assistant', errMsg, [], true, true, debugInfo);
-  } else {
-    chatHistory.push({ role: 'assistant', content: result.content });
-    appendMessage('assistant', result.content, sources, true, true, debugInfo);
-  }
-
-  saveHistory();
-  isLoading = false;
-  document.getElementById('send-btn').disabled = false;
-}
-
-// ══════════════════════════════════════════════════
-//  RENDER
-// ══════════════════════════════════════════════════
-function renderHistory() {
-  if (!chatHistory.length) return;
-  const welcome = document.getElementById('welcome-msg');
-  if (welcome) welcome.style.display = 'none';
-  // Render each message without timestamps (loaded from storage)
-  for (const m of chatHistory) {
-    appendMessage(m.role, m.content, [], false, false);
-  }
-}
-
-function appendMessage(role, content, sources = [], scroll = true, showTime = true, debugInfo = null) {
-  const container = document.getElementById('messages');
-
-  const div = document.createElement('div');
-  div.className = `msg ${role}`;
-
-  const bubble = document.createElement('div');
-  bubble.className = 'msg-bubble';
-  bubble.textContent = content;
-  div.appendChild(bubble);
-
-  if (sources && sources.length && role === 'assistant') {
-    const srcDiv = document.createElement('div');
-    srcDiv.className = 'sources';
-    for (const s of sources) {
-      const badge = document.createElement('span');
-      badge.className = 'source-badge';
-      badge.textContent = `📄 ${s}`;
-      srcDiv.appendChild(badge);
-    }
-    div.appendChild(srcDiv);
-  }
-
-  // Debug toggle button + panel (assistant only, real-time messages with debugInfo)
-  if (role === 'assistant' && debugInfo) {
-    const panelId = 'dbg-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-
-    const toggleBtn = document.createElement('button');
-    toggleBtn.className = 'debug-toggle';
-    toggleBtn.innerHTML = `<svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg> Debug`;
-    toggleBtn.addEventListener('click', () => {
-      const panel = document.getElementById(panelId);
-      const open  = panel.classList.toggle('open');
-      toggleBtn.classList.toggle('open', open);
-    });
-    div.appendChild(toggleBtn);
-
-    // Build panel
-    const panel = document.createElement('div');
-    panel.className = 'debug-panel';
-    panel.id = panelId;
-
-    // — RAG section —
-    const ragSec = document.createElement('div');
-    ragSec.className = 'debug-section';
-    ragSec.innerHTML = `<div class="debug-section-title">🔍 RAG 檢索（${debugInfo.hits.length} / ${debugInfo.totalChunks} chunks，Top-${debugInfo.hits.length}）</div>`;
-    if (debugInfo.hits.length === 0) {
-      ragSec.innerHTML += `<div class="debug-no-chunks">無文件，未進行檢索</div>`;
-    } else {
-      for (const [i, h] of debugInfo.hits.entries()) {
-        const c = document.createElement('div');
-        c.className = 'debug-chunk';
-        c.innerHTML = `
-          <div class="debug-chunk-meta">
-            <span class="debug-chunk-name">#${i+1} ${escHtml(h.docName)}</span>
-            <span class="debug-score">score: ${h.sim.toFixed(4)}</span>
-          </div>
-          <div class="debug-chunk-text">${escHtml(h.chunk)}</div>`;
-        ragSec.appendChild(c);
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "", full = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        const data = line.slice(6).trim();
+        if (data === "[DONE]") break;
+        try {
+          const json = JSON.parse(data);
+          const delta = json.choices?.[0]?.delta?.content || "";
+          if (delta) {
+            full += delta;
+            onChunk(delta);
+          }
+        } catch {}
       }
     }
-    panel.appendChild(ragSec);
-
-    // — System Prompt section —
-    const promptSec = document.createElement('div');
-    promptSec.className = 'debug-section';
-    promptSec.innerHTML = `<div class="debug-section-title">📋 System Prompt（送出）</div>
-      <div class="debug-prompt-text">${escHtml(debugInfo.systemPrompt)}</div>`;
-    panel.appendChild(promptSec);
-
-    div.appendChild(panel);
+    return { content: full };
+  } catch (e) {
+    return { error: "網路錯誤: " + e.message };
   }
+}
 
+async function callLLMOnce(messages) {
+  const apiKey = getApiKey();
+  if (!apiKey) return { error: "no key" };
+  try {
+    const resp = await fetch(OPENROUTER, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "HTTP-Referer": location.href,
+        "X-Title": "Smart Memory Bot",
+      },
+      body: JSON.stringify({
+        model: getModel(),
+        messages,
+        temperature: 0.2,
+        max_tokens: 512,
+      }),
+    });
+    if (!resp.ok) return { error: resp.status };
+    const data = await resp.json();
+    return { content: data.choices?.[0]?.message?.content || "" };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+async function extractMemories(userMsg, assistantMsg) {
+  const badge = document.getElementById("extracting-badge");
+  badge.classList.add("show");
+  console.log("[extractMemories] started");
+  const prompt = EXTRACT_PROMPT.replace("{user}", userMsg).replace("{assistant}", assistantMsg);
+  console.log("[extractMemories] calling LLM");
+  const result = await callLLMOnce([{ role: "user", content: prompt }]);
+  badge.classList.remove("show");
+  if (result.error) {
+    console.log("[extractMemories] API error:", result.error);
+    return;
+  }
+  if (!result.content) {
+    console.log("[extractMemories] no content returned");
+    return;
+  }
+  console.log("[extractMemories] response:", result.content);
+  try {
+    const match = result.content.match(/\[[\s\S]*\]/);
+    if (!match) {
+      console.log("[extractMemories] JSON not found in:", result.content.substring(0, 300));
+      return;
+    }
+    console.log("[extractMemories] JSON extracted:", match[0]);
+    const items = JSON.parse(match[0]);
+    if (!Array.isArray(items)) {
+      console.log("[extractMemories] not array:", items);
+      return;
+    }
+    if (items.length === 0) {
+      console.log("[extractMemories] empty array");
+      return;
+    }
+    const validCats = ["preference", "habit", "requirement", "identity", "knowledge"];
+    let added = 0;
+    for (const item of items) {
+      if (!item.category || !item.content) continue;
+      const cat = validCats.includes(item.category) ? item.category : "knowledge";
+      console.log("[extractMemories] adding:", cat, item.content);
+      addMemory(cat, item.content.trim());
+      added++;
+    }
+    if (added > 0) {
+      console.log("[extractMemories] ✓ added " + added);
+      showToast("🧠 學到 " + added + " 條新記憶");
+      updateHeaderSubtitle();
+    }
+  } catch (e) {
+    console.error("[extractMemories] error:", e.message);
+  }
+}
+
+async function suggestMemories(userMsg, assistantMsg) {
+  console.log("[suggestMemories] started");
+  const prompt = SUGGEST_PROMPT.replace("{user}", userMsg).replace("{assistant}", assistantMsg);
+  const result = await callLLMOnce([{ role: "user", content: prompt }]);
+  if (result.error) {
+    console.log("[suggestMemories] API error:", result.error);
+    showToast("❌ 無法獲取建議");
+    return;
+  }
+  console.log("[suggestMemories] response:", result.content);
+  try {
+    const match = result.content.match(/\[[\s\S]*\]/);
+    if (!match) {
+      console.log("[suggestMemories] JSON not found");
+      showToast("❌ 解析失敗");
+      return;
+    }
+    const items = JSON.parse(match[0]);
+    if (!Array.isArray(items) || items.length === 0) {
+      console.log("[suggestMemories] no items");
+      showToast("💭 沒有新建議");
+      return;
+    }
+    window.suggestedItems = items.map((item, idx) => ({
+      ...item,
+      id: "suggest-" + idx
+    }));
+    renderSuggestedMemories();
+    document.getElementById("suggest-modal-overlay").classList.add("open");
+  } catch (e) {
+    console.error("[suggestMemories] parse error:", e.message);
+    showToast("❌ 解析建議失敗");
+  }
+}
+
+function renderSuggestedMemories() {
+  const list = document.getElementById("suggest-list");
+  list.innerHTML = "";
+  for (const item of window.suggestedItems) {
+    const div = document.createElement("label");
+    div.style.cssText = "display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 10px; background: var(--panel); border-radius: 8px; border: 1px solid var(--border);";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = item.id;
+    checkbox.style.cssText = "margin-top: 2px; cursor: pointer; flex-shrink: 0;";
+    const content = document.createElement("div");
+    content.style.cssText = "flex: 1;";
+    const cat = document.createElement("span");
+    cat.className = "mem-cat cat-" + item.category;
+    cat.textContent = CAT_LABELS[item.category] || item.category;
+    cat.style.cssText = "font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 20px; display: inline-block; margin-bottom: 4px;";
+    const text = document.createElement("div");
+    text.style.cssText = "font-size: 13px; color: var(--text); line-height: 1.5;";
+    text.textContent = item.content;
+    content.appendChild(cat);
+    content.appendChild(document.createElement("br"));
+    content.appendChild(text);
+    div.appendChild(checkbox);
+    div.appendChild(content);
+    list.appendChild(div);
+  }
+}
+
+function closeSuggestModal() {
+  document.getElementById("suggest-modal-overlay").classList.remove("open");
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById("user-input");
+  const query = input.value.trim();
+  if (!query) return;
+  if (!getApiKey()) { showToast("⚠ 請先填寫 API Key"); return; }
+  input.value = "";
+  autoResize(input);
+  isLoading = true;
+  document.getElementById("send-btn").disabled = true;
+  const welcome = document.getElementById("welcome-msg");
+  if (welcome) welcome.style.display = "none";
+  chatHistory.push({ role: "user", content: query });
+  appendMessage("user", query);
+  const sysPrompt = SYSTEM_PROMPT.replace("{memories}", buildMemoryString());
+  const typingId = showTyping();
+  const bubble = createStreamBubble();
+  let fullResponse = "";
+  removeTyping(typingId);
+  const result = await callLLMStream(
+    [{ role: "system", content: sysPrompt }, ...chatHistory],
+    (chunk) => {
+      fullResponse += chunk;
+      updateStreamBubble(bubble, fullResponse);
+    }
+  );
+  finalizeStreamBubble(bubble);
+  if (result.error) {
+    bubble.querySelector(".msg-bubble").innerHTML = "<span style='color:var(--red)'>❌ " + escHtml(result.error) + "</span>";
+    fullResponse = result.error;
+  }
+  chatHistory.push({ role: "assistant", content: fullResponse });
+  saveHistory();
+  isLoading = false;
+  document.getElementById("send-btn").disabled = false;
+}
+
+function renderHistory() {
+  if (!chatHistory.length) return;
+  const welcome = document.getElementById("welcome-msg");
+  if (welcome) welcome.style.display = "none";
+  for (const m of chatHistory) appendMessage(m.role, m.content, false, false);
+}
+
+function appendMessage(role, content, scroll = true, showTime = true) {
+  const container = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble";
+  bubble.textContent = content;
+  div.appendChild(bubble);
   if (showTime) {
-    const time = document.createElement('div');
-    time.className = 'msg-time';
-    time.textContent = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    const time = document.createElement("div");
+    time.className = "msg-time";
+    time.textContent = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
     div.appendChild(time);
   }
-
+  if (role === "user") {
+    const btn = document.createElement("button");
+    btn.className = "msg-btn";
+    btn.textContent = "✨ 記住這句話";
+    btn.addEventListener("click", () => autoClassifyAndSave(content));
+    div.appendChild(btn);
+  }
   container.appendChild(div);
   if (scroll) container.scrollTop = container.scrollHeight;
 }
 
+function createStreamBubble() {
+  const container = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg assistant";
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble cursor";
+  div.appendChild(bubble);
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function updateStreamBubble(div, text) {
+  div.querySelector(".msg-bubble").textContent = text;
+  document.getElementById("messages").scrollTop = document.getElementById("messages").scrollHeight;
+}
+
+function finalizeStreamBubble(div) {
+  div.querySelector(".msg-bubble").classList.remove("cursor");
+  const time = document.createElement("div");
+  time.className = "msg-time";
+  time.textContent = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+  div.appendChild(time);
+  const btn = document.createElement("button");
+  btn.className = "msg-btn";
+  btn.textContent = "💾 建議記憶";
+  btn.addEventListener("click", () => {
+    if (chatHistory.length >= 2) {
+      const lastUserIdx = chatHistory.length - 2;
+      const lastAssistantIdx = chatHistory.length - 1;
+      suggestMemories(chatHistory[lastUserIdx].content, chatHistory[lastAssistantIdx].content);
+    }
+  });
+  div.appendChild(btn);
+}
+
 function showTyping() {
-  const container = document.getElementById('messages');
-  const id = 'typing-' + Date.now();
-  const wrap = document.createElement('div');
-  wrap.className = 'msg assistant';
+  const container = document.getElementById("messages");
+  const id = "typing-" + Date.now();
+  const wrap = document.createElement("div");
+  wrap.className = "msg assistant";
   wrap.id = id;
-  const bubble = document.createElement('div');
-  bubble.className = 'typing-bubble';
+  const bub = document.createElement("div");
+  bub.className = "typing-bubble";
   for (let i = 0; i < 3; i++) {
-    const d = document.createElement('div');
-    d.className = 'typing-dot';
-    bubble.appendChild(d);
+    const d = document.createElement("div");
+    d.className = "typing-dot";
+    bub.appendChild(d);
   }
-  wrap.appendChild(bubble);
+  wrap.appendChild(bub);
   container.appendChild(wrap);
   container.scrollTop = container.scrollHeight;
   return id;
 }
 
-function removeTyping(id) {
-  document.getElementById(id)?.remove();
-}
+function removeTyping(id) { document.getElementById(id)?.remove(); }
 
 function clearChat() {
   chatHistory = [];
   localStorage.removeItem(LS_HISTORY);
-  document.getElementById('messages').querySelectorAll('.msg').forEach(m => m.remove());
-  const w = document.getElementById('welcome-msg');
-  if (w) w.style.display = 'flex';
-  showToast('對話已清除');
+  document.getElementById("messages").querySelectorAll(".msg").forEach(m => m.remove());
+  const w = document.getElementById("welcome-msg");
+  if (w) w.style.display = "flex";
+  showToast("對話已清除");
 }
 
-// ══════════════════════════════════════════════════
-//  DOCUMENT MANAGEMENT
-// ══════════════════════════════════════════════════
-async function handleFiles(files) {
-  let added = 0;
-  for (const file of files) {
-    if (documents.find(d => d.name === file.name)) { showToast(`已存在: ${file.name}`); continue; }
-    const text   = await file.text();
-    const chunks = chunkText(text);
-    documents.push({ name: file.name, size: file.size, chunks });
-    added++;
-  }
-  if (added) {
-    saveDocs();
-    renderDocs();
-    showToast(`✓ 已載入 ${added} 個文件`);
-  }
-}
-
-function removeDoc(name) {
-  documents = documents.filter(d => d.name !== name);
-  saveDocs();
-  renderDocs();
-  showToast(`已移除: ${name}`);
-}
-
-function renderDocs() {
-  const container = document.getElementById('doc-items');
-  container.innerHTML = '';
-  if (!documents.length) {
-    container.innerHTML = '<div class="empty-docs">尚未載入任何文件</div>';
+function renderMemories() {
+  const list = document.getElementById("memory-list");
+  document.getElementById("memory-count").textContent = "記憶 · " + memories.length + " 條";
+  list.innerHTML = "";
+  if (!memories.length) {
+    list.innerHTML = "<div class='memory-empty'>還沒有任何記憶<br>開始對話，我會自動學習</div>";
     return;
   }
-  for (const doc of documents) {
-    const ext  = doc.name.split('.').pop().toLowerCase();
-    const icon = { txt:'📄', md:'📝', log:'📋', csv:'📊', json:'🔧', html:'🌐', htm:'🌐' }[ext] || '📄';
-    const item = document.createElement('div');
-    item.className = 'doc-item';
-    item.innerHTML = `
-      <span class="doc-icon">${icon}</span>
-      <div class="doc-info">
-        <div class="doc-name" title="${escHtml(doc.name)}">${escHtml(doc.name)}</div>
-        <div class="doc-meta">${doc.chunks.length} 個片段 · ${formatSize(doc.size)}</div>
-      </div>
-      <button class="doc-del" title="移除" data-name="${escHtml(doc.name)}">
-        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>`;
-    container.appendChild(item);
+  const sorted = [...memories].sort((a, b) => b.updatedAt - a.updatedAt);
+  for (const m of sorted) {
+    const item = document.createElement("div");
+    item.className = "mem-item";
+    item.innerHTML = `<div class="mem-item-top"><span class="mem-cat cat-${m.category}">${CAT_LABELS[m.category] || m.category}</span><div class="mem-btns"><button class="mem-btn" data-id="${m.id}" data-action="edit">✎</button><button class="mem-btn del" data-id="${m.id}" data-action="delete">✕</button></div></div><div class="mem-content">${escHtml(m.content)}</div><div class="mem-date">${formatDate(m.updatedAt)}</div>`;
+    list.appendChild(item);
   }
-  container.querySelectorAll('.doc-del').forEach(btn => {
-    btn.addEventListener('click', () => removeDoc(btn.dataset.name));
+  list.querySelectorAll(".mem-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.action === "edit") openModal(btn.dataset.id);
+      if (btn.dataset.action === "delete") { deleteMemory(btn.dataset.id); showToast("已刪除記憶"); }
+    });
   });
 }
 
-// ══════════════════════════════════════════════════
-//  EVENT BINDING
-// ══════════════════════════════════════════════════
-function bindEvents() {
-  // API key
-  document.getElementById('save-key-btn').addEventListener('click', saveApiKey);
-  document.getElementById('api-key-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') saveApiKey();
-  });
+function openMemoryFromMessage(messageContent) {
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = "保存為記憶";
+  document.getElementById("modal-mem-id").value = "";
+  document.getElementById("modal-cat").value = "knowledge";
+  document.getElementById("modal-content").value = messageContent.trim();
+  overlay.classList.add("open");
+  setTimeout(() => document.getElementById("modal-content").focus(), 50);
+}
 
-  // Toggle API key visibility
-  document.getElementById('toggle-eye').addEventListener('click', () => {
-    const inp  = document.getElementById('api-key-input');
-    const icon = document.getElementById('eye-icon');
-    if (inp.type === 'password') {
-      inp.type = 'text';
-      icon.innerHTML = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-        <line x1="1" y1="1" x2="23" y2="23"/>`;
+async function autoClassifyAndSave(messageContent) {
+  console.log("[autoClassify] started");
+  const badge = document.getElementById("extracting-badge");
+  badge.classList.add("show");
+  
+  const prompt = CLASSIFY_PROMPT.replace("{content}", messageContent.trim());
+  const result = await callLLMOnce([{ role: "user", content: prompt }]);
+  badge.classList.remove("show");
+  
+  if (result.error) {
+    console.log("[autoClassify] API error:", result.error);
+    showToast("❌ 分類失敗");
+    return;
+  }
+  
+  console.log("[autoClassify] response:", result.content);
+  try {
+    const match = result.content.match(/\{[\s\S]*\}/);
+    if (!match) {
+      console.log("[autoClassify] JSON not found");
+      showToast("❌ 解析失敗");
+      return;
+    }
+    const item = JSON.parse(match[0]);
+    if (!item.category || !item.content) {
+      console.log("[autoClassify] invalid item:", item);
+      showToast("❌ 無效資料");
+      return;
+    }
+    const validCats = ["preference", "habit", "requirement", "identity", "knowledge"];
+    const cat = validCats.includes(item.category) ? item.category : "knowledge";
+    console.log("[autoClassify] adding:", cat, item.content);
+    addMemory(cat, item.content.trim());
+    const catLabel = CAT_LABELS[cat] || cat;
+    showToast("✓ 已保存為 [" + catLabel + "]");
+  } catch (e) {
+    console.error("[autoClassify] parse error:", e.message);
+    showToast("❌ 保存失敗");
+  }
+}
+
+function openModal(id) {
+  const overlay = document.getElementById("modal-overlay");
+  document.getElementById("modal-title").textContent = id ? "編輯記憶" : "新增記憶";
+  document.getElementById("modal-mem-id").value = id || "";
+  if (id) {
+    const m = memories.find(x => x.id === id);
+    if (!m) return;
+    document.getElementById("modal-cat").value = m.category;
+    document.getElementById("modal-content").value = m.content;
+  } else {
+    document.getElementById("modal-cat").value = "preference";
+    document.getElementById("modal-content").value = "";
+  }
+  overlay.classList.add("open");
+  setTimeout(() => document.getElementById("modal-content").focus(), 50);
+}
+
+function closeModal() { document.getElementById("modal-overlay").classList.remove("open"); }
+
+function saveModal() {
+  const id = document.getElementById("modal-mem-id").value;
+  const cat = document.getElementById("modal-cat").value;
+  const cont = document.getElementById("modal-content").value.trim();
+  if (!cont) { showToast("請填寫記憶內容"); return; }
+  if (id) { updateMemory(id, cat, cont); showToast("記憶已更新"); }
+  else { addMemory(cat, cont); showToast("記憶已新增"); }
+  closeModal();
+}
+
+function bindEvents() {
+  document.getElementById("save-key-btn").addEventListener("click", saveApiKey);
+  document.getElementById("api-key-input").addEventListener("keydown", e => { if (e.key === "Enter") saveApiKey(); });
+  document.getElementById("toggle-eye").addEventListener("click", () => {
+    const inp = document.getElementById("api-key-input");
+    const icon = document.getElementById("eye-icon");
+    if (inp.type === "password") {
+      inp.type = "text";
+      icon.innerHTML = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`;
     } else {
-      inp.type = 'password';
+      inp.type = "password";
       icon.innerHTML = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
     }
   });
-
-  // File upload
-  const dz = document.getElementById('drop-zone');
-  const fi = document.getElementById('file-input');
-  dz.addEventListener('click', () => fi.click());
-  dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag-over'); });
-  dz.addEventListener('dragleave', ()  => dz.classList.remove('drag-over'));
-  dz.addEventListener('drop', e => {
-    e.preventDefault();
-    dz.classList.remove('drag-over');
-    handleFiles([...e.dataTransfer.files]);
+  document.getElementById("model-select").addEventListener("change", function () {
+    localStorage.setItem(LS_MODEL, this.value);
+    updateModelDesc(this.value);
+    updateHeaderSubtitle();
   });
-  fi.addEventListener('change', () => { handleFiles([...fi.files]); fi.value = ''; });
-
-  // Chat
-  document.getElementById('send-btn').addEventListener('click', sendMessage);
-  document.getElementById('user-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  document.getElementById("send-btn").addEventListener("click", sendMessage);
+  document.getElementById("user-input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+  document.getElementById("user-input").addEventListener("input", function () { autoResize(this); });
+  document.getElementById("clear-chat-btn").addEventListener("click", clearChat);
+  document.getElementById("add-mem-btn").addEventListener("click", () => openModal(null));
+  document.getElementById("clear-mem-btn").addEventListener("click", () => { if (confirm("確定要清除所有記憶嗎？")) clearMemories(); });
+  document.getElementById("modal-cancel-btn").addEventListener("click", closeModal);
+  document.getElementById("modal-save-btn").addEventListener("click", saveModal);
+  document.getElementById("modal-overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closeModal(); });
+  
+  document.getElementById("suggest-cancel-btn").addEventListener("click", closeSuggestModal);
+  document.getElementById("suggest-save-btn").addEventListener("click", () => {
+    const checked = Array.from(document.querySelectorAll("#suggest-list input[type='checkbox']:checked"));
+    if (checked.length === 0) {
+      showToast("請至少選擇一條記憶");
+      return;
+    }
+    for (const item of window.suggestedItems) {
+      if (checked.some(c => c.value === item.id)) {
+        addMemory(item.category, item.content.trim());
+      }
+    }
+    showToast("✓ 已保存 " + checked.length + " 條記憶");
+    closeSuggestModal();
   });
-  document.getElementById('user-input').addEventListener('input', function () { autoResize(this); });
-
-  // System prompt
-  document.getElementById('save-prompt-btn').addEventListener('click', saveSystemPrompt);
-  document.getElementById('reset-prompt-btn').addEventListener('click', resetSystemPrompt);
-
-  // Clear
-  document.getElementById('clear-btn').addEventListener('click', clearChat);
+  document.getElementById("suggest-modal-overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closeSuggestModal(); });
 }
 
-// ══════════════════════════════════════════════════
-//  UTILITY
-// ══════════════════════════════════════════════════
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
-}
-
-function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-function formatSize(bytes) {
-  if (bytes < 1024)    return bytes + ' B';
-  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / 1048576).toFixed(1) + ' MB';
-}
-
+function autoResize(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }
+function escHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function formatDate(ts) { const d = new Date(ts); return d.toLocaleDateString("zh-TW",{month:"numeric",day:"numeric"}) + " " + d.toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"}); }
 let toastTimer;
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+function showToast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800); }
+function updateHeaderSubtitle() {
+  const el = document.getElementById("header-subtitle");
+  const key = getApiKey();
+  el.textContent = key ? "✓ 已連接 · 記憶 " + memories.length + " 條" : "設定 API Key 後即可開始";
 }
 
-// ══════════════════════════════════════════════════
-//  START
-// ══════════════════════════════════════════════════
 init();
 </script>
 </body>
